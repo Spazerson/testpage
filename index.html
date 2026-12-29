@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test page</title>
+<meta name="description" content="A simple page for testing Netlify deploys.">
+<style>
+  :root { color-scheme: light dark; --bg: #f5f6f4; --text: #1c2321; --muted: #5b6662; --line: #d3d9d5; --accent: #0b6e5f; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #131817; --text: #e8edea; --muted: #9aa6a1; --line: #2f3a37; --accent: #5fc9b5; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: var(--bg); color: var(--text); font: 17px/1.6 system-ui, sans-serif; }
+  main { width: 100%; max-width: 520px; }
+  h1 { margin: 0 0 8px; font-size: 2.25rem; line-height: 1.15; color: var(--accent); }
+  p { margin: 0 0 28px; color: var(--muted); }
+  dl { margin: 0; border-top: 1px solid var(--line); }
+  dl div { display: flex; justify-content: space-between; gap: 24px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  dt { color: var(--muted); }
+  dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main>
+  <h1>It works</h1>
+  <p>If you can see this, the page has loaded.</p>
+  <dl>
+    <div><dt>Version</dt><dd>1</dd></div>
+    <div><dt>Served from</dt><dd id="host">JavaScript is off</dd></div>
+    <div><dt>Opened at</dt><dd id="time">JavaScript is off</dd></div>
+  </dl>
+</main>
+<script>
+  document.getElementById("host").textContent = location.host || "a file on this computer";
+  document.getElementById("time").textContent = new Date().toLocaleString();
+</script>
+</body>
+</html>
