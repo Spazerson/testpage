@@ -2,38 +2,280 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Test page</title>
-<meta name="description" content="A simple page for testing Netlify deploys.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The acorn house</title>
+<meta name="description" content="A tiny house in an old journal. The door won't budge, and somebody is waiting outside. Find the way in.">
+<meta name="theme-color" content="#262c17">
+<link rel="preload" as="image" href="images/journal.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap">
 <style>
-  :root { color-scheme: light dark; --bg: #f5f6f4; --text: #1c2321; --muted: #5b6662; --line: #d3d9d5; --accent: #0b6e5f; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg: #131817; --text: #e8edea; --muted: #9aa6a1; --line: #2f3a37; --accent: #5fc9b5; }
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: var(--bg); color: var(--text); font: 17px/1.6 system-ui, sans-serif; }
-  main { width: 100%; max-width: 520px; }
-  h1 { margin: 0 0 8px; font-size: 2.25rem; line-height: 1.15; color: var(--accent); }
-  p { margin: 0 0 28px; color: var(--muted); }
-  dl { margin: 0; border-top: 1px solid var(--line); }
-  dl div { display: flex; justify-content: space-between; gap: 24px; padding: 12px 0; border-bottom: 1px solid var(--line); }
-  dt { color: var(--muted); }
-  dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+:root { color-scheme: dark; --moss: #262c17; --night: #150f09; --paper: #eddcae; --ink: #382d22; --lamp: #f6cf73; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--moss); color: var(--paper); font: 20px/1.4 "Patrick Hand", "Comic Sans MS", cursive; overflow-x: clip; }
+body.in { background: var(--night); overflow: hidden; }
+h1, h2, p { margin: 0; font-weight: 400; }
+h1 { font-size: clamp(38px, 5vw, 64px); line-height: 1.02; text-wrap: balance; }
+h2 { font-size: 27px; line-height: 1.1; margin-bottom: 6px; }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+.btn { min-height: 46px; padding: 6px 20px; border: 2px solid currentColor; background: none; border-radius: 255px 18px 225px 18px / 18px 225px 18px 255px; }
+.btn:hover { background: #ffffff1c; }
+.btn.main { background: var(--lamp); border-color: var(--lamp); color: #2a1c08; }
+.btn.main:hover { background: #ffe09a; }
+:focus-visible { outline: 3px solid var(--lamp); outline-offset: 3px; }
+[hidden] { display: none !important; }
+
+/* Outside: the journal page */
+#outside { min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: clamp(24px, 5vw, 88px); align-items: center; max-width: 1240px; margin: auto; padding: 20px max(5vw, 16px); }
+.intro { display: grid; gap: 22px; justify-items: start; }
+.intro > p { font-size: 23px; max-width: 30em; }
+.say { min-height: 172px; width: min(100%, 480px); padding: 18px 22px; background: var(--paper); color: var(--ink); border-radius: 4px 14px 6px 12px; box-shadow: 0 5px 0 #161a0c; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; }
+.journal { position: relative; height: min(calc(100svh - 40px), 1000px); min-height: 540px; aspect-ratio: 2/3; transform-origin: 52.2% 50.8%; }
+.journal > img { display: block; width: 100%; height: 100%; border-radius: 6px 22px 22px 6px; box-shadow: 0 10px 0 #161a0c; }
+.doorway { position: absolute; left: 44.73%; top: 43.49%; width: 15.04%; height: 14.58%; padding: 0; border: 0; background: none; perspective: 700px; }
+.hole, .leaf { position: absolute; inset: 0; border-radius: 50% 50% 0 0 / 34% 34% 0 0; }
+.hole { background: radial-gradient(circle at 60% 78%, #ffd98a, #d5842f 38%, #3a1c08 88%); visibility: hidden; }
+.leaf { background: url(images/journal.webp) 52.64% 50.91% / 664.94% 685.71%; transform-origin: 0 50%; }
+.doorway:hover .leaf { filter: brightness(1.08); }
+.knock .leaf { animation: knock .16s; }
+@keyframes knock { 40% { transform: translate(1.5%, 1%) rotate(.5deg); } }
+.open .hole { visibility: visible; }
+.open .leaf { transform: rotateY(-108deg); transition: transform 1.3s cubic-bezier(.5, 0, .3, 1); }
+.enter .journal { transform: scale(8); transition: transform 1.5s cubic-bezier(.6, 0, .8, .5); }
+.enter .intro { opacity: 0; transition: opacity .4s; }
+.look { position: absolute; padding: 0; border: 2px dashed #4b3f2d; background: none; opacity: .5; border-radius: 48% 52% 55% 45% / 55% 46% 54% 45%; }
+.look:hover, .look:focus-visible { opacity: 1; background: #fff3; }
+.look.seen { border-style: solid; opacity: .28; }
+
+/* Inside: the room */
+#inside { position: fixed; inset: 0; animation: arrive 1.1s; }
+@keyframes arrive { from { opacity: 0; } }
+.pan { position: absolute; inset: 0; overflow: hidden; display: grid; justify-content: center; align-content: center; }
+.room { position: relative; height: min(100svh, 66.667vw); aspect-ratio: 3/2; overflow: hidden; border-radius: 6px 18px 18px 6px; }
+.room > img { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 1.2s; }
+.room > img.off { opacity: 0; }
+.dark { position: absolute; left: 0; top: 0; width: 200%; height: 200%; pointer-events: none; will-change: transform; transition: opacity 1.4s;
+  background: radial-gradient(circle closest-side, #ffcf7a26 0, #ffb84a14 13%, #1a100870 23%, #150f09d9 35%, #150f09f2 50%); }
+.lit .dark { opacity: 0; }
+.fire { position: absolute; left: 56%; top: 52%; width: 26%; height: 39%; pointer-events: none; background: radial-gradient(closest-side, #ff9a3a5c, #ff8a2a24 50%, transparent); animation: flicker 2.6s infinite; }
+@keyframes flicker { 0%, 100% { opacity: .85; } 22% { opacity: .6; } 37% { opacity: 1; } 58% { opacity: .7; } 76% { opacity: .95; } }
+.spot { position: absolute; padding: 0; border: 2px dashed transparent; background: none; border-radius: 46% 54% 52% 48% / 52% 47% 53% 48%; }
+.spot::after { content: ""; position: absolute; right: 8%; top: 8%; width: 10px; height: 10px; border-radius: 50%; background: #ffe6a4; box-shadow: 0 0 0 5px #ffd97a47; animation: glint 2.4s infinite; }
+.spot:hover, .spot:focus-visible { border-color: #ffe6a4; }
+.spot.seen::after { display: none; }
+@keyframes glint { 50% { opacity: .25; } }
+.card { position: absolute; left: max(18px, env(safe-area-inset-left)); bottom: 18px; width: clamp(250px, 25vw, 350px); padding: 16px 20px 18px; background: var(--paper); color: var(--ink); border-radius: 4px 14px 6px 12px; box-shadow: 0 5px 0 #0a0704; font-size: 19px; line-height: 1.32; }
+.tools { position: absolute; right: max(18px, env(safe-area-inset-right)); bottom: 18px; display: grid; gap: 10px; justify-items: end; }
+.tools .btn { background: #1d150cd9; }
+.tools .btn:hover { background: #3a2a17; }
+#count { padding: 4px 12px; background: #1d150cd9; border-radius: 8px; }
+
+dialog { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; padding: clamp(24px, 5vw, 44px); border: 0; background: #f3e6c1; color: var(--ink); border-radius: 3px 10px 4px 12px; font-size: 22px; }
+dialog::backdrop { background: #0c0804c9; }
+dialog p { margin-bottom: 14px; }
+dialog .btn.main { background: #56602c; border-color: #56602c; color: #fdf6e0; }
+dialog .btn.main:hover { background: #414a1f; }
+
+@media (max-width: 859px), (max-aspect-ratio: 13/10) {
+  #outside { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; gap: 20px; padding-bottom: 210px; }
+  .intro { gap: 12px; width: 100%; max-width: 560px; }
+  .intro > p { font-size: 20px; }
+  .journal { height: auto; min-height: 0; width: min(100%, 560px); }
+  #outside .say { position: fixed; z-index: 2; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); width: auto; max-width: 560px; margin: auto; min-height: 0; padding: 14px 18px; font-size: 19px; }
+  .enter .journal { transform: scale(6); }
+  .pan { bottom: 236px; display: block; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .room { height: 100%; }
+  .card { left: 12px; right: 12px; width: auto; bottom: 72px; height: 156px; overflow: auto; padding: 12px 18px; }
+  .tools { left: 12px; right: 12px; bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 17px; }
+  .tools .btn { padding: 4px 11px; }
+  #count { padding: 4px 0; background: none; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
-<main>
-  <h1>It works</h1>
-  <p>If you can see this, the page has loaded.</p>
-  <dl>
-    <div><dt>Version</dt><dd>1</dd></div>
-    <div><dt>Served from</dt><dd id="host">JavaScript is off</dd></div>
-    <div><dt>Opened at</dt><dd id="time">JavaScript is off</dd></div>
-  </dl>
+
+<main id="outside">
+  <div class="intro">
+    <h1>Nobody has seen inside the acorn house</h1>
+    <p>The door is shut tight, and somebody small is waiting beside it. Look closely at the drawing, then knock.</p>
+    <div class="say" role="status"><h2 id="t1">Page 21 of the journal</h2><p id="p1">Tap anything circled in pencil. The door is listening, but not to just any knock.</p></div>
+    <div class="row"><button class="btn" id="skip" hidden>Slip in through the keyhole</button></div>
+  </div>
+  <div class="journal" id="journal">
+    <img src="images/journal.webp" width="1024" height="1536" alt="Pencil drawing of an acorn with a small arched door. Handwritten notes read: perfect for tiny adventurers, tiny hinges, door won't budge. A little figure in a pointed hat stands below.">
+    <button class="doorway" id="door" aria-label="Knock on the door"><span class="hole"></span><span class="leaf"></span></button>
+  </div>
 </main>
+
+<section id="inside" hidden aria-label="Inside the acorn house">
+  <div class="pan" id="pan"><div class="room" id="room">
+    <img id="shut" alt="A cutaway room inside the acorn, with an armchair, a round window, a portrait, a clock and a lit fire.">
+    <img id="opened" class="off" alt=""><img id="home" class="off" alt="">
+    <div class="dark" id="dark"></div><div class="fire"></div>
+  </div></div>
+  <div class="card" role="status"><h2 id="t2"></h2><p id="p2"></p></div>
+  <div class="tools"><span id="count"></span><button class="btn" id="sound" aria-pressed="true">Sound: on</button><button class="btn" id="light" aria-pressed="false">Light the lanterns</button><button class="btn" id="again" hidden>Start again</button></div>
+</section>
+
+<dialog id="letter" aria-labelledby="lt">
+  <h2 id="lt">To whoever got in,</h2>
+  <p>This is my house. I stepped out for one minute, the door shut behind me, and I have completely forgotten my own knock.</p>
+  <p>I kept a spare in a jar, in case this happened. The jar is indoors. I see now that this was a poor plan.</p>
+  <p>I am the one outside in the pointed hat. Would you please let me in?</p>
+  <p>P.S. The tea is for you.</p>
+  <button class="btn main" id="letin">Open the door for them</button>
+</dialog>
+
 <script>
-  document.getElementById("host").textContent = location.host || "a file on this computer";
-  document.getElementById("time").textContent = new Date().toLocaleString();
+{
+const $ = id => document.getElementById(id);
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const wait = ms => new Promise(r => setTimeout(r, calm.matches ? 0 : ms));
+
+// Sounds, made on the spot so there is nothing to download
+let ac, sound = true;
+const tone = (freq, at, len, vol, type = "sine", to = freq) => {
+  if (!sound) return;
+  try {
+    ac ??= new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === "suspended") ac.resume();
+    const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(to, t + len);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len);
+  } catch { sound = false; }
+};
+const thud = (at = 0) => { tone(190, at, .13, .5, "triangle", 70); tone(620, at, .04, .12, "square", 200); };
+const chime = () => { tone(659, 0, .5, .12); tone(988, .12, .8, .1); };
+const creak = () => { for (let i = 0; i < 9; i++) tone(170 + i * 14, i * .11, .09, .035, "sawtooth", 150 + i * 18); };
+
+// Outside. Positions are pixels in the 1024 x 1536 drawing: left, top, width, height
+const clues = [
+  ["The stem", [428, 268, 140, 134], "One crooked stem, still attached. Some visitors swear it's a chimney. Either way, there is exactly one."],
+  ["Tiny hinges", [128, 890, 184, 208], "Two of them, oiled not long ago. The door isn't stuck. It's being careful."],
+  ["Perfect for tiny adventurers", [728, 380, 264, 252], "Whoever wrote this had clearly never tried the door."],
+  ["The one in the hat", [136, 1124, 210, 236], "“Pushing doesn't work. I've pushed. It wants the right number of knocks: one for each hinge, and one for the stem. I would do it myself, but I've lost count.”"],
+  ["A listening flower", [742, 1066, 148, 200], "It leans a little toward the door. Put your ear to the page and you can hear a kettle."]
+];
+const say = (n, title, text) => { $("t" + n).textContent = title; $("p" + n).textContent = text; };
+const place = (el, [x, y, w, h], W, H) => { el.style.cssText = `left:${x / W * 100}%;top:${y / H * 100}%;width:${w / W * 100}%;height:${h / H * 100}%`; };
+for (const [name, box, text] of clues) {
+  const b = document.createElement("button");
+  b.className = "look"; b.setAttribute("aria-label", "Look at: " + name);
+  place(b, box, 1024, 1536);
+  b.onclick = () => { b.classList.add("seen"); say(1, name, text); };
+  $("journal").append(b);
+}
+
+const art = () => { for (const [id, f] of [["shut", "shut"], ["opened", "open"], ["home", "home"]]) if (!$(id).src) $(id).src = `images/room-${f}.webp`; };
+let knocks = 0, tries = 0, timer, busy = false;
+const enter = async () => {
+  if (busy) return;
+  busy = true; clearTimeout(timer); art(); creak();
+  say(1, "Click", "The latch lifts all by itself.");
+  $("outside").classList.add("open");
+  await wait(1300);
+  $("outside").classList.add("enter");
+  await wait(1400);
+  if (!$("shut").complete) await Promise.race([new Promise(r => { $("shut").onload = $("shut").onerror = r; }), new Promise(r => setTimeout(r, 6000))]);
+  $("outside").hidden = true; $("inside").hidden = false;
+  document.body.classList.add("in"); scrollTo(0, 0);
+  begin();
+};
+$("door").onclick = () => {
+  if (busy) return;
+  art(); thud(); knocks++;
+  $("door").classList.remove("knock"); void $("door").offsetWidth; $("door").classList.add("knock");
+  say(1, Array(Math.min(knocks, 6)).fill("Knock").join(", ").replace(/, K/g, ", k"), "The house is counting.");
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    const k = knocks; knocks = 0;
+    if (k === 3) return enter();
+    tries++;
+    say(1, "The door won't budge", `That was ${k} ${k === 1 ? "knock" : "knocks"}. ` + (tries < 2 ? "Something inside shuffles, then goes quiet. The one in the hat might know the number." : "Count the hinges, then count the stem, and knock that many times without stopping."));
+    if (tries >= 3) $("skip").hidden = false;
+  }, 1300);
+};
+$("skip").onclick = enter;
+
+// Inside. Positions are pixels in the 1500 x 1000 room
+const finds = {
+  jars: ["Three labelled jars", [232, 520, 176, 126], "Rain. Echo. Noon. The echo jar has a note tied to it: “My own knock, in case I forget it.” The lid is still sealed."],
+  window: ["The wrong view", [412, 382, 176, 176], "It was daytime on the page outside. In here it's night, and the oak this acorn fell from is still standing."],
+  portrait: ["A familiar hat", [644, 386, 124, 172], "A pointed hat, a round eye, a small beak. You have seen this face before, and not long ago."],
+  clock: ["Thirteen o'clock", [806, 364, 134, 200], "This clock has thirteen hours. It has stopped just short of the thirteenth, which is marked in red, as if it's waiting for someone."],
+  kettle: ["The kettle is still warm", [980, 616, 112, 158], "There's a lit fire, a kettle on the boil and one cup of tea already poured. Whoever lives here meant to be gone for a minute."],
+  pegs: ["Two pegs, one hat missing", [1172, 460, 122, 182], "One peg holds a scarf. The other is worn smooth by a hat that isn't here."]
+};
+const need = Object.keys(finds).length, seen = new Set(), spots = {};
+let trap = false, done = false;
+const count = () => { $("count").textContent = done ? "Mystery solved" : `Found ${seen.size} of ${need + 1}`; };
+const spot = (id, name, box, fn) => {
+  const b = spots[id] = document.createElement("button");
+  b.className = "spot"; b.setAttribute("aria-label", "Look at: " + name);
+  place(b, box, 1500, 1000);
+  b.onclick = fn; b.onfocus = () => aim((box[0] + box[2] / 2) / 1500, (box[1] + box[3] / 2) / 1000);
+  $("room").append(b);
+};
+
+// The lamp follows the pointer, the focused object, or the middle of the view on a phone
+let lx = .5, ly = .6, tx = .5, ty = .6, running = false;
+const aim = (x, y) => { tx = x; ty = y; if (!running) { running = true; requestAnimationFrame(move); } };
+const move = () => {
+  const k = calm.matches ? 1 : .16;
+  lx += (tx - lx) * k; ly += (ty - ly) * k;
+  const r = $("room");
+  $("dark").style.transform = `translate(${(lx - 1) * r.clientWidth}px,${(ly - 1) * r.clientHeight}px)`;
+  if (Math.abs(tx - lx) + Math.abs(ty - ly) > .0008) requestAnimationFrame(move); else running = false;
+};
+$("room").addEventListener("pointermove", e => { if (e.pointerType === "touch") return; const b = $("room").getBoundingClientRect(); aim((e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height); });
+$("room").addEventListener("click", e => { if (!e.detail) return; const b = $("room").getBoundingClientRect(); aim((e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height); });
+$("pan").addEventListener("scroll", () => { const p = $("pan"); aim((p.scrollLeft + p.clientWidth / 2) / $("room").clientWidth, .6); }, { passive: true });
+new ResizeObserver(() => aim(tx, ty)).observe($("room"));
+const lamps = on => { $("inside").classList.toggle("lit", on); $("light").setAttribute("aria-pressed", on); $("light").textContent = on ? "Blow them out" : "Light the lanterns"; };
+$("light").onclick = () => lamps(!$("inside").classList.contains("lit"));
+$("sound").onclick = () => { sound = !sound; $("sound").textContent = "Sound: " + (sound ? "on" : "off"); $("sound").setAttribute("aria-pressed", sound); };
+
+for (const [id, [name, box, text]] of Object.entries(finds)) spot(id, name, box, () => {
+  if (!seen.has(id)) { seen.add(id); chime(); }
+  spots[id].classList.add("seen"); count();
+  say(2, name, text + (seen.size === need && !trap ? " Something just creaked under the rug." : ""));
+});
+spot("rug", "The rug", [524, 762, 268, 74], () => {
+  if (seen.size < need) return say(2, "A hollow sound", `The floor is hollow under this rug, but it won't lift yet. The house wants you to look around first. ${need - seen.size} ${need - seen.size === 1 ? "thing" : "things"} to go.`);
+  trap = true; creak();
+  $("opened").classList.remove("off"); spots.rug.hidden = true; spots.chest.hidden = false; spots.chest.focus({ preventScroll: true });
+  say(2, "A way down", "The rug rolls itself up. Below the trapdoor there's a ladder, a wooden chest, and a letter addressed to you.");
+});
+spot("chest", "The letter", [700, 846, 112, 86], () => { seen.add("letter"); spots.chest.classList.add("seen"); chime(); count(); $("letter").showModal(); });
+spots.chest.hidden = true;
+
+$("letin").onclick = async () => {
+  $("letter").close(); done = true;
+  for (const b of Object.values(spots)) b.hidden = true;
+  say(2, "You open the door", "Two hinges, one stem. Somebody hurries in out of the pencil lines.");
+  thud(0); thud(.28); thud(.56);
+  await wait(1200);
+  $("home").classList.remove("off"); lamps(true); chime(); count();
+  $("light").hidden = true; $("again").hidden = false;
+  const p = $("pan"); p.scrollTo({ left: $("room").clientWidth * .64 - p.clientWidth / 2, behavior: calm.matches ? "auto" : "smooth" });
+  await wait(1500);
+  say(2, "Home at last", "They stand by the fire for a while, warming their feet. Then they hand you the tea. The clock ticks once, and it's thirteen.");
+};
+$("again").onclick = () => location.reload();
+
+const begin = () => {
+  count();
+  say(2, "It's bigger on the inside", "It's dark, but the fire is lit. " + (matchMedia("(hover: hover)").matches ? "Move your lamp around the room and choose anything that glints." : "Swipe to look around the room, and tap anything that glints."));
+  const p = $("pan"); p.scrollLeft = ($("room").clientWidth - p.clientWidth) / 2;
+  aim(.5, .6);
+};
+if (document.readyState === "complete") setTimeout(art, 1500); else addEventListener("load", () => setTimeout(art, 1500));
+}
 </script>
 </body>
 </html>
