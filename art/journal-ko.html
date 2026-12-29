@@ -1,0 +1,46 @@
+<!DOCTYPE html><meta charset="utf-8">
+<!-- Makes the Korean journal page: lifts the English handwriting off the paper, then writes the notes again in Korean.
+     ?f=image to start from. Add &q=0.86 to print the result as webp data instead of showing it. -->
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&display=block" rel="stylesheet">
+<style>body{margin:0;font-family:Gaegu;font-weight:700}canvas{display:block}</style><span id="warm">도토리 집 꼬마 모험가에게 딱! 작은 경첩 문이 꿈쩍도 안 해</span>
+<script>
+const q=new URLSearchParams(location.search),im=new Image();
+im.onload=async()=>{
+  await document.fonts.load('700 100px Gaegu',document.getElementById('warm').textContent);
+  const W=1024,H=1536,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,W,H);
+  const D=x.getImageData(0,0,W,H),d=D.data,src=new Uint8ClampedArray(d);
+  let n=7;const rnd=()=>(n=n*16807%2147483647)/2147483647;
+  // Weighted box blur over a small area, run three times so it is close to a gaussian
+  const blur=(a,w,h,r)=>{for(let k=0;k<3;k++)for(const [N,M,s,t] of [[h,w,1,w],[w,h,w,1]]){const o=new Float32Array(a.length);for(let j=0;j<N;j++){let sum=0;for(let i=-r;i<M+r;i++){if(i+r<M)sum+=a[j*t+(i+r)*s];if(i-r-1>=0)sum-=a[j*t+(i-r-1)*s];if(i>=0&&i<M)o[j*t+i*s]=sum}}a.set(o)}return a};
+  // Paper grain, taken from an empty patch of the same page
+  const gx=400,gy=1300,gw=190,gh=170,grain=[0,1,2].map(k=>{const a=new Float32Array(gw*gh),b=new Float32Array(gw*gh).fill(1);for(let j=0;j<gh;j++)for(let i=0;i<gw;i++)a[j*gw+i]=src[((gy+j)*W+gx+i)*4+k];const m=blur(a.slice(),gw,gh,7);blur(b,gw,gh,7);return a.map((v,i)=>v-m[i]/b[i])});
+  const mir=(v,m)=>{v%=2*m;return v<m?v:2*m-1-v};
+  const lift=([X,Y,w,h],skip=()=>false)=>{
+    const P=60,x0=Math.max(0,X-P),y0=Math.max(0,Y-P),w2=Math.min(W,X+w+P)-x0,h2=Math.min(H,Y+h+P)-y0,N=w2*h2,ch=[0,1,2].map(()=>new Float32Array(N)),L=new Float32Array(N);
+    for(let j=0;j<h2;j++)for(let i=0;i<w2;i++){const p=((y0+j)*W+x0+i)*4,o=j*w2+i;for(let k=0;k<3;k++)ch[k][o]=src[p+k];L[o]=(src[p]*3+src[p+1]*6+src[p+2])/10}
+    const inside=o=>{const i=o%w2+x0,j=(o/w2|0)+y0;return i>=X&&i<X+w&&j>=Y&&j<Y+h&&!skip(i,j)};
+    const mean=(a,ok,r)=>{const s=new Float32Array(N),m=new Float32Array(N);for(let o=0;o<N;o++)if(ok[o]){s[o]=a[o];m[o]=1}blur(s,w2,h2,r);blur(m,w2,h2,r);return s.map((v,o)=>m[o]>1e-3?v/m[o]:a[o])};
+    let ok=new Uint8Array(N).fill(1);
+    for(const cut of [8,12,13]){const m=mean(L,ok,14),soft=blur(L.slice(),w2,h2,1),one=blur(new Float32Array(N).fill(1),w2,h2,1);ok=ok.map((_,o)=>inside(o)&&soft[o]/one[o]<m[o]-cut?0:1)}
+    const bad=new Float32Array(N).map((_,o)=>ok[o]?0:1);
+    const grow=new Float32Array(N);for(let j=4;j<h2-4;j++)for(let i=4;i<w2-4;i++)if(bad[j*w2+i])for(let b=-4;b<5;b++)for(let a=-4;a<5;a++)if(a*a+b*b<18)grow[(j+b)*w2+i+a]=1;
+    const good=ok.map((_,o)=>grow[o]?0:1),edge=blur(grow.slice(),w2,h2,1),one=blur(new Float32Array(N).fill(1),w2,h2,1);
+    for(let k=0;k<3;k++){const m=mean(ch[k],good,9);for(let o=0;o<N;o++){const a=Math.min(1,edge[o]/one[o]*1.25);if(a<=0)continue;const i=o%w2+x0,j=(o/w2|0)+y0;if(skip(i,j))continue;const p=(j*W+i)*4+k;d[p]=d[p]*(1-a)+(m[o]+grain[k][mir(j,gh)*gw+mir(i,gw)])*a}}
+  };
+  lift([112,84,780,156]);
+  lift([738,384,262,250],(i,j)=>i<752&&j>470&&j<600);
+  lift([134,950,172,152],(i,j)=>i>238&&j<974);
+  lift([343,1164,284,136]);
+  x.putImageData(D,0,0);
+  // Pencil: letters broken up by the grain of the paper and a few slanted strokes
+  const write=(lines,cx,size,tone,heavy)=>{for(const [s,y,r] of lines){
+    const t=document.createElement('canvas');t.width=W;t.height=H;const g=t.getContext('2d',{willReadFrequently:true});g.font=`700 ${size}px Gaegu`;g.textAlign='center';g.textBaseline='middle';g.translate(cx,y);g.rotate(r||0);g.lineJoin='round';g.fillText(s,0,0);if(heavy){g.lineWidth=heavy;g.strokeText(s,0,0)}
+    const T=g.getImageData(0,0,W,H),a=T.data;for(let j=0;j<H;j++)for(let i=0;i<W;i++){const p=(j*W+i)*4;if(!a[p+3])continue;const e=grain[1][mir(j,gh)*gw+mir(i,gw)]/14,st=Math.sin((i*.55+j)*.9+Math.sin(j*.07)*2)*.1;a[p]=tone[0];a[p+1]=tone[1];a[p+2]=tone[2];a[p+3]*=Math.max(.25,Math.min(.95,.74-e*.5+st+(rnd()-.5)*.16))}
+    g.putImageData(T,0,0);x.globalCompositeOperation='multiply';x.drawImage(t,0,0);x.globalCompositeOperation='source-over'}};
+  write([['도토리 집',166,-.012]],500,172,[78,68,55],1);
+  write([['꼬마',424,-.03],['모험가에게',496,-.02],['딱!',570,.02]],868,60,[92,80,64],0);
+  write([['작은',1006,-.03],['경첩',1068,-.02]],204,64,[92,80,64],0);
+  write([['문이 꿈쩍도',1200,-.02],['안 해',1264,0]],482,66,[92,80,64],0);
+  document.body.textContent='';if(q.get('q'))document.body.textContent='@@'+c.toDataURL('image/webp',+q.get('q')).split(',')[1]+'@@';else document.body.append(c)};
+im.src=q.get('f')||'../images/journal.webp';
+</script>
