@@ -1,0 +1,72 @@
+<!DOCTYPE html><meta charset="utf-8">
+<!-- Works on the ring and kite drawings: writes the Korean notes, and cuts out the pieces that move.
+     ?page=ring|kite&f=<drawing>&make=page|green|leaf|gone|empty|kite|cloud1|cloud2  [&lang=ko] [&w=640] [&q=.86 prints webp data] -->
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&display=block" rel="stylesheet">
+<style>body{margin:0;font-family:Gaegu;font-weight:700;background:#5a7a8a}canvas{display:block}</style><span id="warm">마른 풀로 엮은 반지 곱게 땋음 “초록은 초록 선물을 귀하게 여긴다. 엄지만 한 연 명주실로 짠 연 얇고 + 곱다 정말 작다! 위험이 다가오면 떠오른다.</span>
+<script>
+const q=new URLSearchParams(location.search),im=new Image(),ring=q.get('page')==='ring',make=q.get('make')||'page',ko=q.get('lang')==='ko';
+im.onload=async()=>{
+  await document.fonts.load('700 100px Gaegu',document.getElementById('warm').textContent);
+  const W=1024,H=1536,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,W,H);
+  const D=x.getImageData(0,0,W,H),d=D.data,src=new Uint8ClampedArray(d);
+  let n=7;const rnd=()=>(n=n*16807%2147483647)/2147483647;
+  const blur=(a,w,h,r)=>{for(let k=0;k<3;k++)for(const [N,M,s,t] of [[h,w,1,w],[w,h,w,1]]){const o=new Float32Array(a.length);for(let j=0;j<N;j++){let sum=0;for(let i=-r;i<M+r;i++){if(i+r<M)sum+=a[j*t+(i+r)*s];if(i-r-1>=0)sum-=a[j*t+(i-r-1)*s];if(i>=0&&i<M)o[j*t+i*s]=sum/(2*r+1)}}a.set(o)}return a};
+  const [gx,gy,gw,gh]=ring?[96,640,120,170]:[112,1240,150,150];
+  const grain=[0,1,2].map(k=>{const a=new Float32Array(gw*gh),b=new Float32Array(gw*gh).fill(1);for(let j=0;j<gh;j++)for(let i=0;i<gw;i++)a[j*gw+i]=src[((gy+j)*W+gx+i)*4+k];const m=blur(a.slice(),gw,gh,7);blur(b,gw,gh,7);return a.map((v,i)=>v-m[i]/b[i])});
+  const mir=(v,m)=>{v%=2*m;return v<m?v:2*m-1-v};
+  // Lifts marks off the paper. all(i,j): lift everything there, rather than only what is darker than its surroundings
+  const lift=([X,Y,w,h],{skip=()=>false,all,cuts=[8,12,13],r=9}={})=>{
+    const P=60,x0=Math.max(0,X-P),y0=Math.max(0,Y-P),w2=Math.min(W,X+w+P)-x0,h2=Math.min(H,Y+h+P)-y0,N=w2*h2,ch=[0,1,2].map(()=>new Float32Array(N)),L=new Float32Array(N),ones=()=>new Float32Array(N).fill(1);
+    for(let j=0;j<h2;j++)for(let i=0;i<w2;i++){const p=((y0+j)*W+x0+i)*4,o=j*w2+i;for(let k=0;k<3;k++)ch[k][o]=src[p+k];L[o]=(src[p]*3+src[p+1]*6+src[p+2])/10}
+    const inside=o=>{const i=o%w2+x0,j=(o/w2|0)+y0;return i>=X&&i<X+w&&j>=Y&&j<Y+h&&!skip(i,j)};
+    const mean=(a,ok,r)=>{const out=new Float32Array(N).fill(-1);for(let R=r;R<200;R=R*1.8|0){const s=new Float32Array(N),m=new Float32Array(N);for(let o=0;o<N;o++)if(ok[o]){s[o]=a[o];m[o]=1}blur(s,w2,h2,R);blur(m,w2,h2,R);let left=0;for(let o=0;o<N;o++)if(out[o]<0){if(m[o]>.02)out[o]=s[o]/m[o];else left++}if(!left)break}return out};
+    let ok=new Uint8Array(N).fill(1);
+    if(all)ok=ok.map((_,o)=>inside(o)&&all(o%w2+x0,(o/w2|0)+y0)?0:1);
+    else for(const cut of cuts){const m=mean(L,ok,14),soft=blur(L.slice(),w2,h2,1);ok=ok.map((_,o)=>inside(o)&&soft[o]<m[o]-cut?0:1)}
+    const grow=new Float32Array(N);for(let j=4;j<h2-4;j++)for(let i=4;i<w2-4;i++)if(!ok[j*w2+i])for(let b=-4;b<5;b++)for(let a=-4;a<5;a++)if(a*a+b*b<18)grow[(j+b)*w2+i+a]=1;
+    const good=ok.map((_,o)=>grow[o]?0:1),edge=blur(grow.slice(),w2,h2,1);
+    for(let k=0;k<3;k++){let m=mean(ch[k],good,r);if(all)m=blur(m,w2,h2,6);for(let o=0;o<N;o++){const a=Math.min(1,edge[o]*1.25);if(a<=0)continue;const i=o%w2+x0,j=(o/w2|0)+y0;if(skip(i,j))continue;const p=(j*W+i)*4+k;d[p]=d[p]*(1-a)+(m[o]+grain[k][mir(j,gh)*gw+mir(i,gw)])*a}}
+  };
+  const write=(lines,cx,size,tone,heavy)=>{for(const [s,y,r,dx=0] of lines){
+    const t=document.createElement('canvas');t.width=W;t.height=H;const g=t.getContext('2d',{willReadFrequently:true});g.font=`700 ${size}px Gaegu`;g.textAlign='center';g.textBaseline='middle';g.translate(cx+dx,y);g.rotate(r||0);g.lineJoin='round';g.fillText(s,0,0);if(heavy){g.lineWidth=heavy;g.strokeText(s,0,0)}
+    const T=g.getImageData(0,0,W,H),a=T.data;for(let j=0;j<H;j++)for(let i=0;i<W;i++){const p=(j*W+i)*4;if(!a[p+3])continue;const e=grain[1][mir(j,gh)*gw+mir(i,gw)]/14,st=Math.sin((i*.55+j)*.9+Math.sin(j*.07)*2)*.1;a[p]=tone[0];a[p+1]=tone[1];a[p+2]=tone[2];a[p+3]*=Math.max(.25,Math.min(.95,.78-e*.4+st+(rnd()-.5)*.16))}
+    g.putImageData(T,0,0);x.globalCompositeOperation='multiply';x.drawImage(t,0,0);x.globalCompositeOperation='source-over'}};
+  // Distance inside a polygon: positive inside, negative outside
+  const poly=pts=>(i,j)=>{let inn=false,m=1e9;for(let a=0,b=pts.length-1;a<pts.length;b=a++){const [ax,ay]=pts[a],[bx,by]=pts[b];if((ay>j)!==(by>j)&&i<(bx-ax)*(j-ay)/(by-ay)+ax)inn=!inn;const u=Math.max(0,Math.min(1,((i-ax)*(bx-ax)+(j-ay)*(by-ay))/((bx-ax)**2+(by-ay)**2)));m=Math.min(m,Math.hypot(i-ax-u*(bx-ax),j-ay-u*(by-ay)))}return inn?m:-m};
+  // Keeps a piece as a cutout: whole where solid(i,j) says so, elsewhere by how far it differs from the bare paper now in d
+  const cut=([X,Y,w,h],alpha,paint=v=>v,raw)=>{const o=document.createElement('canvas');o.width=w;o.height=h;const g=o.getContext('2d'),I=g.createImageData(w,h);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const p=((Y+j)*W+X+i)*4,z=(j*w+i)*4,s=[src[p],src[p+1],src[p+2]],b=[d[p],d[p+1],d[p+2]],a=Math.max(0,Math.min(1,alpha(X+i,Y+j,s,b)));const v=paint(s.map((v,k)=>a>.04&&!raw?Math.max(0,Math.min(255,(v-b[k]*(1-a))/a)):v));for(let k=0;k<3;k++)I.data[z+k]=v[k];I.data[z+3]=a*255}g.putImageData(I,0,0);return o};
+  const crop=([X,Y,w,h])=>{x.putImageData(D,0,0);const o=document.createElement('canvas');o.width=w;o.height=h;o.getContext('2d').drawImage(c,-X,-Y);return o};
+  const lum=v=>(v[0]*3+v[1]*6+v[2])/10,diff=(s,b)=>Math.abs(s[0]-b[0])+Math.abs(s[1]-b[1])+Math.abs(s[2]-b[2]);
+  let out=c;
+  if(ring){
+    const LEAF=[656,1262,206,124],RING=[236,464,524,488];
+    if(make==='leaf'||make==='gone'){lift(LEAF,{all:()=>true});const pl=poly([[664,1374],[704,1350],[712,1300],[770,1266],[860,1274],[852,1318],[834,1340],[822,1358],[764,1382],[712,1370]]);out=make==='gone'?crop(LEAF):cut(LEAF,(i,j,s,b)=>{const k=pl(i,j);return k<-7?0:Math.max((k-7)/5,(b[2]-s[2]-30)/30,(lum(b)-lum(s)-26)/26)},v=>v,1)}
+    else if(make==='green'){const cx=482,cy=668;lift(RING,{all:()=>true,skip:()=>false});out=cut(RING,(i,j,s)=>{const e=Math.hypot((i-cx)/236,(j-cy)/194),k=Math.hypot((i-cx)/168,(j-668)/118),sat=s[0]-s[2],l=lum(s);const tail=e>=1&&i>590&&j>770;return k<=.96?0:e<1?(sat>62?(182-l)/38:0):tail&&sat>70?(146-l)/30:0},([r,g,b])=>{const l=(r*3+g*6+b)/10;return[l*.8+4,l*1.1+12,l*.36+4]})}
+    else if(ko){
+      lift([170,118,690,276]);lift([752,490,206,164]);lift([262,1076,560,194],{skip:(i,j)=>i<292&&j<1180||i>811&&j<1240});x.putImageData(D,0,0);
+      write([['마른 풀로',188,-.012],['엮은 반지',322,-.006]],510,126,[66,56,42],2);
+      write([['곱게',536,-.02],['땋음',612,0]],856,70,[74,62,46],0);
+      write([['“초록은 초록 선물을',1130,-.006],['귀하게 여긴다.',1212,0]],552,64,[74,62,46],0)}
+  }else{
+    const K1=poly([[502,338],[676,520],[506,778],[341,533]]),C1=[156,712,200,92],C2=[628,844,232,100],KITE=[284,328,404,982];
+    const near=(...p)=>(i,j)=>{let m=1e9;for(let a=1;a<p.length;a++){const [ax,ay]=p[a-1],[bx,by]=p[a],u=Math.max(0,Math.min(1,((i-ax)*(bx-ax)+(j-ay)*(by-ay))/((bx-ax)**2+(by-ay)**2)));m=Math.min(m,Math.hypot(i-ax-u*(bx-ax),j-ay-u*(by-ay)))}return m},T=[near([506,770],[488,815],[500,850],[524,866],[545,900],[540,940],[500,966]),near([508,770],[521,800],[525,835],[513,878],[478,915],[442,955],[428,1000],[440,1030],[480,1055],[504,1090],[500,1130],[470,1170],[420,1196],[370,1206],[325,1187],[298,1150],[304,1120],[325,1106],[346,1115]),near([458,1178],[430,1215],[422,1255],[438,1288],[457,1297])],tail=(i,j)=>Math.min(...T.map(t=>t(i,j)));
+    const bare=()=>{lift(C1,{cuts:[2,3,3],skip:(i,j)=>false});lift(C2,{cuts:[2,3,3]})};
+    if(make==='cloud1'||make==='cloud2'){const B=make==='cloud1'?C1:C2;lift(B,{all:()=>true});out=cut(B,(i,j,s,b)=>{const u=Math.min(i-B[0],B[0]+B[2]-i,j-B[1],B[1]+B[3]-j)/12;return Math.min(1,u)*((b[0]-s[0])-6)/62})}
+    else if(make==='kite'){lift([284,772,290,538],{cuts:[7,9,9]});out=cut(KITE,(i,j,s,b)=>{const k=K1(i,j);if(k>-3)return(k+3)/4;return Math.max(0,Math.min(1,(16-tail(i,j))/5))*(diff(s,b)-14)/60})}
+    else{
+      if(make==='empty'){bare();src.set(d);lift([284,772,290,538],{cuts:[7,9,9],skip:(i,j)=>i<406&&j<932});src.set(d);lift([330,326,360,466],{all:(i,j)=>K1(i,j)>-8,r:46});}
+      if(ko){src.set(d);lift([172,176,722,106]);lift([172,376,166,196]);lift([714,572,178,180]);lift([184,822,218,110]);lift([606,1024,226,290])}
+      x.putImageData(D,0,0);
+      if(make==='empty'){x.strokeStyle='#5b5040';x.globalAlpha=.3;x.lineWidth=2;x.setLineDash([9,7]);x.beginPath();for(const p of [[502,342],[672,520],[506,774],[345,533]])x.lineTo(...p);x.closePath();x.stroke();x.globalAlpha=1}
+      if(ko){
+        write([['엄지만 한 연',230,-.012]],530,138,[82,70,56],1.5);
+        write([['명주실로',430,-.05],['짠 연',500,-.03]],254,58,[98,86,70],0);
+        write([['얇고',622,-.02],['+ 곱다',694,-.02]],804,66,[98,86,70],0);
+        write([['정말 작다!',880,-.05]],294,60,[98,86,70],0);
+        write([['위험이',1072,0],['다가오면',1146,0],['떠오른다.',1220,0]],718,68,[98,86,70],0)}
+    }
+  }
+  if(q.get('w')){const w=+q.get('w'),s=document.createElement('canvas');s.width=w;s.height=Math.round(out.height*w/out.width);const g=s.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(out,0,0,s.width,s.height);out=s}
+  document.body.textContent='';if(q.get('q'))document.body.textContent='@@'+out.toDataURL('image/webp',+q.get('q')).split(',')[1]+'@@';else document.body.append(out)};
+im.src=q.get('f');
+</script>

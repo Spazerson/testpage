@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The grass ring</title>
+<meta name="description" content="A ring of dried grass, and a sentence nobody finished. Give the right thing and it opens.">
+<meta name="theme-color" content="#262c17">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Patrick+Hand&display=swap">
+<link rel="stylesheet" href="../shared.css">
+<style>
+:root { --night: #1b240e; }
+#ring { border-color: transparent; opacity: 1; border-radius: 50%; }
+#ring:hover, #ring:focus-visible { background: none; border-color: #4b3f2d; }
+.held { opacity: 1; border: 3px solid #56702a; background: #cfe08a4d; animation: held 1.4s infinite; }
+@keyframes held { 50% { transform: rotate(3deg) scale(1.06); } }
+#ringGreen, #gone, #leaf, #window { position: absolute; pointer-events: none; }
+#ringGreen { opacity: 0; }
+#gone, #leaf { visibility: hidden; }
+#window { background: url(../images/meadow.webp) 40% 66% / 330% auto; clip-path: ellipse(0 0 at 50% 50%); box-shadow: inset 0 0 1em #1b240e; transform: rotate(5deg); }
+.woken #gone, .woken #leaf { visibility: visible; }
+.woken #leaf { transform: var(--gift) rotate(200deg) scale(.35); opacity: 0; transition: transform 1.3s cubic-bezier(.5, -.2, .5, 1), opacity .3s 1.1s; }
+.woken #ringGreen { opacity: 1; transition: opacity 1.2s 1.2s; }
+.woken #window { clip-path: ellipse(50% 50% at 50% 50%); transition: clip-path 1.3s 1.7s cubic-bezier(.3, 0, .2, 1); }
+.woken .look { visibility: hidden; }
+#act { margin-top: 10px; min-height: 44px; }
+#nodew { clip-path: inset(4.9% 3.4% 77.7% 84.9%); }
+#song { position: absolute; z-index: 1; inset: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 120px)); justify-content: center; align-items: end; background: linear-gradient(#1b240e59, #1b240ed9); }
+#song button { height: min(62vh, 520px); padding: 0; border: 0; background: none; transform-origin: 50% 100%; }
+#song svg { display: block; width: 100%; height: 100%; overflow: visible; filter: brightness(.82); }
+#song button:hover svg { filter: brightness(.95); }
+#song .hum { animation: sway .46s; }
+#song .hum svg { filter: brightness(1.35); }
+@keyframes sway { 25% { transform: rotate(5deg) skewX(-3deg); } 60% { transform: rotate(-4deg) skewX(2deg); } }
+.quote { font-size: 1.32em; line-height: 1.2; }
+@media (max-width: 859px), (max-aspect-ratio: 13/10) { #song { bottom: 236px; } #song button { height: 88%; } }
+</style>
+<script src="../shared.js"></script>
+</head>
+<body>
+
+<main id="outside">
+  <div class="intro">
+    <h1 data-t="h1"></h1>
+    <p data-t="intro"></p>
+    <div class="say" role="status"><h2 id="t1"></h2><p id="p1"></p><button class="btn" id="act" data-t="offer" hidden></button></div>
+  </div>
+  <div class="journal" id="journal">
+    <img id="page" width="1024" height="1536" data-en="../images/ring.webp" data-ko="../images/ring-ko.webp" data-alt="altJournal" alt="">
+    <img id="gone" src="../images/leaf-gone.webp" alt=""><div id="window"></div><img id="ringGreen" src="../images/ring-green.webp" alt=""><img id="leaf" src="../images/leaf.webp" alt="">
+  </div>
+  <p class="credit" data-t="credit"></p>
+</main>
+
+<section id="inside" hidden data-label="inside">
+  <div class="pan" id="pan"><div class="room" id="room">
+    <img id="meadow" data-alt="altRoom" alt="">
+    <img id="nodew" class="off" alt=""><img id="g1" class="off" alt=""><img id="g2" class="off" alt=""><img id="g3" class="off" alt=""><img id="g4" class="off" alt=""><img id="g5" class="off" alt="">
+  </div></div>
+  <div id="song" hidden></div>
+  <div class="card top" role="status"><h2 id="t2"></h2><p id="p2"></p></div>
+  <div class="tools"><span id="count"></span><button class="btn" id="hear" data-t="hear" hidden></button><button class="btn" id="stay" data-t="stay" hidden></button><button class="btn main" id="give" data-t="give" hidden></button><button class="btn" id="again" data-t="again" hidden></button><a class="btn main" id="more" href="../" data-t="all" hidden></a></div>
+</section>
+
+<dialog id="letter" aria-labelledby="lt">
+  <h2 id="lt" data-t="restTitle"></h2>
+  <p class="quote" data-t="rest1"></p><p data-t="rest2"></p><p data-t="rest3"></p>
+  <button class="btn main" id="wear" data-t="wear"></button>
+</dialog>
+
+<script>
+{
+const own = {
+  en: {
+    title: "The grass ring",
+    h1: "The grass ring is asleep",
+    intro: "Somebody plaited it, wrote half a sentence about it, and stopped. Read the page closely. Then find the right thing to give.",
+    start: ["Page 36 of the journal", "Tap anything circled in pencil. The ring is dry, but it isn't finished with."],
+    offer: "Give it to the ring", inside: "The meadow behind the ring",
+    altJournal: "Pencil drawing of a ring plaited from dried grass, with clovers, a sprout and a loose leaf. Handwritten notes read: braided fine, and “Green things respect green gifts.",
+    altRoom: "A meadow seen from the ground: tall grass, a mossy stone, a grasshopper, a curled fern and a very large clover with a beard.",
+    braid: ["Braided fine", "Three strands, over and under, and a proper knot. You don't take this much trouble over a ring you mean to keep."],
+    quote: ["A sentence left open", "There's a quotation mark at the beginning and none at the end. Whoever was speaking hadn't finished."],
+    wind: ["A bit of wind", "It smells of cut hay and somewhere else."],
+    clover: ["The clover", "Three leaves and one long root. It's very busy being a clover, and it isn't yours."],
+    sprout: ["The sprout", "Two leaves, one week old. It's holding on to the page as hard as it can."],
+    four: ["The lucky one", "Everybody who finds it picks it. It would like to be asked, just once."],
+    leaf: ["The loose leaf", "It let go of its branch by itself. It's still green, and it isn't holding on to anything."],
+    dry: ["The ring", "Dry as paper. It was green once, and it has forgotten how that goes. Choose something to give it."],
+    no: { clover: ["The clover won't go", "It has a root, and it's using it. A thing you have to pull isn't a gift."], sprout: ["The sprout won't go", "It's far too young to be given to anybody. The ring seems a little offended on its behalf."], four: ["The lucky one won't go", "It has been picked enough. A thing you take isn't a gift, however lucky it is."] },
+    wake: ["The ring remembers", "Green runs round it, strand by strand. There's something on the other side."],
+    arrive: mouse => ["You're the size of a beetle", "The ring fits you now. While you wear it, green things talk. They're all short of something, so " + (mouse ? "choose one and ask." : "swipe to look around, and tap one to ask.")],
+    hands: { "": "Your hands are empty", dew: "Holding: a dewdrop", cushion: "Holding: a moss cushion", song: "Holding: a song", shade: "Holding: some shade" },
+    names: { dew: "The dewdrop", moss: "The moss", hopper: "The grasshopper", fern: "The fern", clover: "The old clover" },
+    dew: ["The dewdrop", "It comes away in your hands, cold and heavy, and doesn't break. The blade springs up, much relieved."],
+    ask: {
+      moss: ["The moss", "“Not a drink since Tuesday,” it says, without opening its eyes. “I don't need a river. I'm a slow drinker.”"],
+      hopper: ["The grasshopper", "“I would play you something, but look at this rock. A musician has knees, you know. A great deal of knee.”"],
+      fern: ["The fern", "Curled up tight. “I'm not coming out,” says somebody in the middle. “Not unless there's music.”"],
+      clover: ["The old clover", "“Eighty summers I've held these leaves over other people,” it says, squinting at the sun. “Nobody has once held one over me.”"]
+    },
+    refuse: { dew: " It has no use for a dewdrop.", cushion: " It has no use for a cushion.", song: " It isn't in the mood for a song." },
+    got: {
+      moss: ["The moss wakes up", "It drinks the whole thing in one go, greens all over, and hands you the softest piece of itself. “Take it. I'll grow more.”"],
+      hopper: ["Knees at last", "“Oh, that's much better. Now, listen, and play it back to me on the grass.”"],
+      fern: ["The fern comes out", "It uncurls all the way, a little stiff, and looks around. “Is it still summer? Here, I've plenty of shade. Have some.”"],
+      clover: ["The old clover opens its eyes", "“Everything you were given, you gave away,” it says. “There's one green thing left, and you're wearing it.”"]
+    },
+    thanks: { moss: ["The moss", "“Still damp,” it says happily."], hopper: ["The grasshopper", "It has already forgotten you, and is tuning up."], fern: ["The fern", "It's enjoying having elbows."], clover: ["The old clover", "“No hurry. I'm a plant.”"] },
+    blade: n => "Grass blade " + n, hear: "Hear it again",
+    listen: ["Listen", "Watch which blades move."], turn: ["Your turn", "Play the five notes back."],
+    wrongNote: ["Not quite", "“Nearly. Listen once more.”"], kind: ["Close enough", "“You've got the spirit of it, and I'm not proud.” The song is yours to carry."],
+    learned: ["You know the song", "“That's it exactly. Now it's yours, so off you go and give it to somebody.”"],
+    stay: "Keep it on", give: "Give the ring",
+    kept: ["You keep the ring", "Nobody minds. “We'd never take it,” says the old clover. “That's rather the point.”"],
+    giving: ["You give the ring", "It goes into the ground like rain. Then it comes up again, green, all the way round."],
+    restTitle: "The rest of the sentence",
+    rest1: "“Green things respect green gifts. They give them back as gardens.”",
+    rest2: "So that's what the ring was for. It was never meant for a finger. It was a seed.",
+    rest3: "The old clover has plaited you another, out of new grass, for the walk home. It will be dry by the time you reach the page. They always are.",
+    wear: "Put on the new ring",
+    end: ["The quotation mark closes", "The clover has grown a fourth leaf, a very small one, and is pretending not to have noticed."]
+  },
+  ko: {
+    title: "풀 반지",
+    h1: "풀 반지가 잠들어 있어요",
+    intro: "누군가 이 반지를 엮고, 문장을 절반만 적고는 멈췄어요. 그림을 잘 살펴보고, 반지에게 줄 알맞은 것을 찾아보세요.",
+    start: ["일기장 36쪽", "연필로 동그라미 친 곳을 눌러 보세요. 반지는 바싹 말랐지만, 아직 끝난 게 아니에요."],
+    offer: "반지에게 주기", inside: "반지 너머의 풀밭",
+    altJournal: "마른 풀을 엮어 만든 반지를 그린 연필 그림. 둘레에 클로버와 새싹, 떨어진 잎 하나가 있다. ‘곱게 땋음’, ‘“초록은 초록 선물을 귀하게 여긴다.’라는 메모가 있다.",
+    altRoom: "땅에서 올려다본 풀밭. 키 큰 풀, 이끼 덮인 돌, 메뚜기, 돌돌 말린 고사리, 수염 난 커다란 클로버가 있다.",
+    braid: ["곱게 땋음", "세 가닥을 위로 아래로 엮고 매듭까지 단단히 지었어요. 혼자 가질 반지라면 이렇게까지 정성을 들이지는 않지요."],
+    quote: ["열린 채 남은 문장", "여는 따옴표는 있는데 닫는 따옴표가 없어요. 말하던 이는 아직 말을 끝내지 않은 거예요."],
+    wind: ["바람 한 줄기", "베어 낸 풀 냄새, 그리고 어딘가 다른 곳의 냄새가 나요."],
+    clover: ["클로버", "잎은 셋, 뿌리는 길게 하나. 클로버로 사느라 아주 바빠요. 그리고 당신 것도 아니고요."],
+    sprout: ["새싹", "잎은 둘, 태어난 지 일주일. 있는 힘껏 종이를 붙잡고 있어요."],
+    four: ["행운의 클로버", "찾은 사람마다 꺾어 가요. 한 번쯤은 먼저 물어봐 주면 좋겠대요."],
+    leaf: ["떨어진 잎", "스스로 가지를 놓고 내려왔어요. 아직 초록색이고, 아무것도 붙잡고 있지 않아요."],
+    dry: ["반지", "종이처럼 바싹 말랐어요. 한때는 초록이었는데, 그게 어떤 건지 잊어버렸대요. 반지에게 줄 것을 골라 보세요."],
+    no: { clover: ["클로버는 가지 않아요", "뿌리로 꽉 버티고 있어요. 잡아당겨야 하는 건 선물이 아니에요."], sprout: ["새싹은 가지 않아요", "누군가에게 주기에는 너무 어려요. 반지가 새싹 대신 조금 언짢아하는 것 같아요."], four: ["행운의 클로버는 가지 않아요", "꺾이는 건 이제 지긋지긋하대요. 아무리 행운이라도 빼앗은 건 선물이 아니에요."] },
+    wake: ["반지가 기억해 냈어요", "초록빛이 한 가닥씩 반지를 따라 돌아요. 반대편에 뭔가 있어요."],
+    arrive: mouse => ["딱정벌레만큼 작아졌어요", "이제 반지가 몸에 맞아요. 반지를 끼고 있는 동안에는 초록 친구들의 말이 들려요. 다들 뭔가 부족한 모양이에요. " + (mouse ? "하나씩 눌러서 물어보세요." : "옆으로 밀어 둘러보고, 눌러서 물어보세요.")],
+    hands: { "": "빈손이에요", dew: "손에 든 것: 이슬방울", cushion: "손에 든 것: 이끼 방석", song: "손에 든 것: 노래", shade: "손에 든 것: 그늘" },
+    names: { dew: "이슬방울", moss: "이끼", hopper: "메뚜기", fern: "고사리", clover: "늙은 클로버" },
+    dew: ["이슬방울", "차갑고 묵직한 이슬이 터지지 않고 손안에 들어와요. 풀잎이 한결 가벼워져서 살랑거려요."],
+    ask: {
+      moss: ["이끼", "“화요일부터 한 모금도 못 마셨어.” 이끼가 눈도 뜨지 않고 말해요. “강물까지는 필요 없어. 난 천천히 마시거든.”"],
+      hopper: ["메뚜기", "“한 곡 들려주고 싶은데, 이 돌 좀 봐. 음악가에게도 무릎이 있다고. 그것도 아주 긴 무릎이.”"],
+      fern: ["고사리", "돌돌 말려 있어요. 한가운데서 목소리가 들려요. “안 나갈 거야. 음악이라도 있으면 모를까.”"],
+      clover: ["늙은 클로버", "“여든 번의 여름 내내 남들에게 잎을 드리워 줬지.” 클로버가 해를 보며 눈을 찡그려요. “나한테 그래 준 이는 하나도 없었어.”"]
+    },
+    refuse: { dew: " 이슬방울은 필요 없대요.", cushion: " 방석은 필요 없대요.", song: " 지금은 노래를 들을 기분이 아니래요." },
+    got: {
+      moss: ["이끼가 깨어났어요", "이슬을 단숨에 마시더니 온몸이 초록으로 물들어요. 그러고는 가장 폭신한 데를 떼어 줘요. “가져가. 난 또 자라니까.”"],
+      hopper: ["드디어 무릎이 편해요", "“아, 훨씬 낫네. 자, 잘 듣고 풀잎으로 똑같이 연주해 봐.”"],
+      fern: ["고사리가 나왔어요", "조금 뻣뻣하게 끝까지 몸을 펴고 주위를 둘러봐요. “아직 여름이야? 자, 난 그늘이 많으니까 좀 가져가.”"],
+      clover: ["늙은 클로버가 눈을 떴어요", "“받은 것을 모두 나눠 주었구나.” 클로버가 말해요. “초록 선물이 이제 하나 남았지. 네가 끼고 있는 그것 말이야.”"]
+    },
+    thanks: { moss: ["이끼", "“아직 촉촉해.” 이끼는 행복해 보여요."], hopper: ["메뚜기", "벌써 당신을 잊고 다음 곡을 준비하고 있어요."], fern: ["고사리", "팔꿈치가 생겨서 즐거운가 봐요."], clover: ["늙은 클로버", "“서두를 것 없단다. 난 식물이잖니.”"] },
+    blade: n => n + "번 풀잎", hear: "다시 듣기",
+    listen: ["들어 보세요", "어느 풀잎이 움직이는지 잘 보세요."], turn: ["이제 당신 차례예요", "다섯 음을 그대로 연주해 보세요."],
+    wrongNote: ["조금 달라요", "“거의 다 됐어. 한 번 더 들어 봐.”"], kind: ["그 정도면 됐어요", "“느낌은 살아 있네. 난 까다롭지 않거든.” 이제 이 노래는 당신 거예요."],
+    learned: ["노래를 배웠어요", "“바로 그거야. 이제 네 노래니까, 가서 누군가에게 선물해.”"],
+    stay: "계속 끼고 있기", give: "반지 주기",
+    kept: ["반지를 계속 끼고 있어요", "아무도 뭐라고 하지 않아요. “우리가 빼앗는 일은 없단다.” 늙은 클로버가 말해요. “그러면 선물이 아니잖니.”"],
+    giving: ["반지를 주었어요", "반지가 빗물처럼 땅속으로 스며들어요. 그러더니 다시 초록으로, 둥글게 돋아나요."],
+    restTitle: "문장의 나머지",
+    rest1: "“초록은 초록 선물을 귀하게 여긴다. 그리고 정원으로 되돌려준다.”",
+    rest2: "반지는 바로 이걸 위한 거였어요. 손가락에 끼는 반지가 아니라, 씨앗이었던 거예요.",
+    rest3: "늙은 클로버가 돌아가는 길에 끼라고 새 풀로 반지를 하나 더 엮어 줬어요. 일기장에 닿을 때쯤이면 다 말라 있을 거예요. 늘 그렇거든요.",
+    wear: "새 반지 끼기",
+    end: ["따옴표가 닫혔어요", "클로버에게 아주 작은 네 번째 잎이 돋았어요. 본인은 못 본 척하고 있지만요."]
+  }
+};
+
+// Outside: what can be read, and what can be given
+const RING = [236, 464, 524, 488], LEAF = [656, 1262, 206, 124];
+for (const [id, box] of [["ringGreen", RING], ["gone", LEAF], ["leaf", LEAF], ["window", [312, 550, 344, 242]]]) place($(id), box, 1024, 1536);
+let held = "", woken = false;
+const ring = onPage([240, 468, 484, 402], () => t().dry[0], () => offer()); ring.id = "ring";
+for (const [id, box] of Object.entries({ braid: [750, 490, 210, 270], quote: [262, 1074, 552, 192], wind: [356, 938, 516, 122] })) onPage(box, () => t()[id][0], () => say(1, () => t()[id]));
+const gifts = {};
+for (const [id, box] of Object.entries({ clover: [146, 894, 170, 280], sprout: [806, 1136, 78, 94], four: [532, 1272, 96, 104], leaf: [652, 1256, 214, 136] }))
+  gifts[id] = onPage(box, () => t()[id][0], () => { hold(id); say(1, () => t()[id]); });
+const hold = id => { held = id; for (const k in gifts) gifts[k].classList.toggle("held", k === id); $("act").hidden = !id; if (id) play(s => { tone(s, .18, .3, 520, 700); puff(s, .09, .4, 2600, 2); }); };
+const patches = { nodew: [40, 340, 530, 530], g1: [40, 340, 530, 530], g2: [530, 600, 290, 270], g3: [800, 290, 330, 580], g4: [1000, 180, 490, 370] };
+for (const id in patches) place($(id), patches[id], 1500, 1000);
+const art = () => { if ($("meadow").src) return; $("meadow").src = "../images/meadow.webp"; $("nodew").src = "../images/meadow-1.webp"; for (let i = 1; i < 6; i++) $("g" + i).src = `../images/meadow-${i}.webp`; };
+const offer = async () => {
+  if (woken) return;
+  if (!held) return say(1, () => t().dry);
+  if (held !== "leaf") { const id = held; hold(""); thud(); return say(1, () => t().no[id]); }
+  woken = true; hold(""); art(); gust();
+  const w = $("journal").clientWidth / 1024;
+  $("journal").style.setProperty("--gift", `translate(${(484 - 759) * w}px,${(671 - 1324) * w}px)`);
+  $("journal").classList.add("woken"); $("window").scrollIntoView({ block: "center", behavior: calm.matches ? "auto" : "smooth" });
+  say(1, () => t().wake);
+  await wait(1200); chime();
+  await wait(2600);
+  flyInto($("window"), $("meadow"), begin);
+};
+$("act").onclick = offer;
+
+// Inside: each green thing wants what the last one gave
+const order = ["moss", "hopper", "fern", "clover"], wants = ["dew", "cushion", "song", "shade"], gives = ["cushion", "", "shade", ""];
+let stage = 0, hand = "", done = false;
+const spots = {}, show = id => $(id).classList.remove("off");
+const count = () => { $("count").textContent = done ? t().solved : t().hands[hand]; };
+const carry = x => { hand = x; count(); };
+spots.dew = inRoom([484, 360, 72, 104], () => t().names.dew, () => { show("nodew"); spots.dew.hidden = true; carry("dew"); play(s => { tone(s, .3, .5, 900, 1500); tone(s + .12, .3, .3, 1300, 700); }); say(2, () => t().dew); });
+const boxes = { moss: [66, 654, 312, 196], hopper: [548, 636, 246, 206], fern: [850, 506, 172, 350], clover: [1062, 204, 370, 330] };
+order.forEach((id, i) => {
+  spots[id] = inRoom(boxes[id], () => t().names[id], () => {
+    if (i < stage) return say(2, () => t().thanks[id]);
+    if (hand !== wants[i]) { const h = hand; return say(2, () => { const [a, b] = t().ask[id]; return [a, b + (h ? t().refuse[h] || "" : "")]; }); }
+    stage = i + 1; show("g" + stage); spots[id].classList.add("seen"); carry(gives[i]); chime();
+    say(2, () => t().got[id]);
+    if (id === "hopper") lesson();
+    if (id === "clover") { $("count").hidden = true; $("give").hidden = $("stay").hidden = false; }
+  });
+});
+
+// The grasshopper's song: watch the blades, then play them back
+const pitch = [392, 494, 587, 784], tune = [0, 2, 1, 3, 2], greens = ["#7c9c3e", "#93b04a", "#a9bf55", "#c3cb62"];
+const blades = pitch.map((f, i) => {
+  const b = document.createElement("button"), h = [96, 82, 90, 70][i], tip = [64, 34, 70, 42][i];
+  b.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M34 101Q${38} ${100 - h * .55} ${tip} ${100 - h}Q${62} ${100 - h * .5} 66 101Z" fill="${greens[i]}" stroke="#2b3212" stroke-width="4" vector-effect="non-scaling-stroke" stroke-linejoin="round"/><path d="M50 101Q50 ${100 - h * .5} ${tip} ${104 - h}" fill="none" stroke="#2b3212" stroke-width="2" opacity=".5" vector-effect="non-scaling-stroke"/></svg>`;
+  labels.push([b, () => t().blade(i + 1)]);
+  b.onclick = () => press(i);
+  $("song").append(b);
+  return b;
+});
+const hum = i => { const b = blades[i]; b.classList.remove("hum"); void b.offsetWidth; b.classList.add("hum"); setTimeout(() => b.classList.remove("hum"), 460); play(s => { tone(s, .55, .6, pitch[i], pitch[i], "triangle"); tone(s, .3, .16, pitch[i] * 2); puff(s, .05, .4, 3000, 2); }); };
+let at = 0, missed = 0, yours = false;
+const lesson = async () => { await beat(2600); $("song").hidden = false; $("hear").hidden = false; perform(); };
+const perform = async () => {
+  yours = false; at = 0; $("hear").disabled = true;
+  say(2, () => t().listen);
+  await beat(900);
+  for (const i of tune) { hum(i); await beat(560); }
+  yours = true; $("hear").disabled = false;
+  say(2, () => t().turn);
+};
+const press = async i => {
+  if (!yours) return;
+  hum(i);
+  if (i !== tune[at]) {
+    yours = false;
+    if (++missed < 4) { say(2, () => t().wrongNote); await beat(1500); return perform(); }
+    say(2, () => t().kind);
+  } else if (++at < tune.length) return;
+  else say(2, () => t().learned);
+  yours = false; await beat(700); chime();
+  $("song").hidden = $("hear").hidden = true; carry("song");
+};
+$("hear").onclick = perform;
+
+$("stay").onclick = () => say(2, () => t().kept);
+$("give").onclick = async () => {
+  done = true; $("give").hidden = $("stay").hidden = true; $("count").hidden = false; count();
+  for (const b of Object.values(spots)) b.hidden = true;
+  say(2, () => t().giving);
+  setMood("home"); gust(1.4); show("g5"); chime(); finish("ring"); centre(.52, true);
+  await beat(4200);
+  $("letter").showModal();
+};
+$("letter").addEventListener("close", () => { chime(); say(2, () => t().end); $("again").hidden = $("more").hidden = false; });
+$("wear").onclick = () => $("letter").close();
+$("again").onclick = () => location.reload();
+
+const begin = () => { const mouse = matchMedia("(hover: hover)").matches; count(); say(2, () => t().arrive(mouse)); centre(.36); setMood("inside"); };
+onSpeak.push(count);
+start({ words: own, moods: { outside: ["happiness", .08], inside: ["happiness", .3], home: ["dreaming", .4] }, scraps: [["ring", 226, 445, 520, 600]] });
+say(1, () => t().start);
+whenQuiet(art);
+}
+</script>
+</body>
+</html>

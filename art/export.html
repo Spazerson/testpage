@@ -1,0 +1,3 @@
+<!DOCTYPE html><meta charset="utf-8">
+<!-- Turns a rendered scene into webp. ?f=<png>&q=.72 [&crop=x,y,w,h in scene pixels] -->
+<body><script>const q=new URLSearchParams(location.search),i=new Image();i.onload=()=>{const k=i.width/1500,[x,y,w,h]=(q.get('crop')||'0,0,1500,1000').split(',').map(v=>Math.round(v*k)),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(i,-x,-y);document.body.textContent='@@'+c.toDataURL('image/webp',+q.get('q')).split(',')[1]+'@@'};i.src=q.get('f')</script>

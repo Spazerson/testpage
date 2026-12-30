@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The thumb-sized kite</title>
+<meta name="description" content="A silk kite no bigger than your thumb. It only rises when danger is near, and tonight it's rising.">
+<meta name="theme-color" content="#22303a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Patrick+Hand&display=swap">
+<link rel="stylesheet" href="../shared.css">
+<style>
+:root { --moss: #22303a; --night: #0d151d; --shade: #121b22; }
+body { transition: background 1.2s; }
+#kite { position: absolute; pointer-events: none; transform-origin: 55% 45%; transform: translateY(calc(var(--near, 0) * -5%)) rotate(calc(var(--near, 0) * -4deg)); filter: drop-shadow(0 calc(var(--near, 0) * 16px) 5px #2a3a4a80); transition: transform .5s; }
+.tug #kite { animation: tug .5s infinite; }
+@keyframes tug { 50% { translate: 0 -5px; rotate: 1.6deg; } }
+.cloud { position: absolute; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; z-index: 1; transition: left .5s, top .5s; }
+.cloud.drag { cursor: grabbing; transition: none; }
+.cloud img { display: block; width: 100%; height: 100%; pointer-events: none; animation: drift 5s infinite alternate ease-in-out; }
+.cloud:nth-of-type(2) img { animation-duration: 6.3s; }
+@keyframes drift { from { transform: translateX(-3%); } to { transform: translateX(3%); } }
+#page { transition: filter 1.2s; }
+.storm { background: #131c25; }
+.storm #page { filter: brightness(.5) saturate(.7) hue-rotate(12deg); }
+.storm .cloud img { filter: brightness(.35) contrast(1.4); transform: scale(1.5); }
+.storm .look { visibility: hidden; }
+.storm #kite { transform: translateY(-9%) scale(1.14) rotate(-7deg); transition: transform 1s cubic-bezier(.3, 1.6, .5, 1); filter: drop-shadow(0 46px 12px #0007); }
+.enter #kite { transform: translateY(-170%) scale(1.7) rotate(-10deg); transition: transform 1.2s cubic-bezier(.5, 0, .7, .4); }
+#flash { position: fixed; inset: 0; z-index: 5; pointer-events: none; background: #dfeaf5; opacity: 0; }
+.storm #flash { animation: flash .9s; }
+@keyframes flash { 8% { opacity: .9; } 20% { opacity: .1; } 30% { opacity: .7; } }
+#act { margin-top: 10px; min-height: 44px; }
+.room { cursor: none; transform-origin: 50% 0; }
+.room:focus-visible { outline-offset: -6px; }
+.room.still { cursor: default; }
+#live { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#live .glow { transition: opacity .4s; }
+.hush #folk .glow { opacity: 0; }
+</style>
+<script src="../shared.js"></script>
+</head>
+<body>
+
+<main id="outside">
+  <div class="intro">
+    <h1 data-t="h1"></h1>
+    <p data-t="intro"></p>
+    <div class="say" role="status"><h2 id="t1"></h2><p id="p1"></p><button class="btn main" id="act" data-t="grab" hidden></button></div>
+  </div>
+  <div class="journal" id="journal">
+    <img id="page" width="1024" height="1536" data-en="../images/kite-page.webp" data-ko="../images/kite-page-ko.webp" data-alt="altJournal" alt="">
+    <img id="kite" src="../images/kite.webp" alt="">
+  </div>
+  <p class="credit" data-t="credit"></p>
+  <div id="flash"></div>
+</main>
+
+<section id="inside" hidden data-label="inside">
+  <div class="pan" id="pan"><div class="room" id="room" tabindex="0" role="application" data-label="altRoom">
+    <img id="garden" alt="">
+    <svg id="live" viewBox="0 0 1500 1000" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <g id="owl" hidden><circle cx="110" cy="333" r="15" fill="#f0c94f" stroke="#2a2118" stroke-width="4"/><circle cx="146" cy="333" r="15" fill="#f0c94f" stroke="#2a2118" stroke-width="4"/><circle cx="112" cy="334" r="7" fill="#1a130c"/><circle cx="148" cy="334" r="7" fill="#1a130c"/></g>
+      <g id="cat" hidden fill="#d8e07a" stroke="#0f1b17" stroke-width="4"><path d="M1386 668q18 -20 36 0q-18 18 -36 0z"/><path d="M1440 668q18 -20 36 0q-18 18 -36 0z"/><path d="M1404 659v16M1458 659v16" stroke-width="6"/></g>
+      <g id="flags"></g><g id="folk"></g>
+      <path id="string" fill="none" stroke="#efe6c6" stroke-width="2.4"/>
+      <g id="flyer"><image href="../images/kite.webp" x="-49" y="-98" width="88.9" height="216"/></g>
+      <circle id="knot" r="7" fill="#efe6c6" stroke="#2a2118" stroke-width="3"/>
+    </svg>
+  </div></div>
+  <div class="card top" role="status"><h2 id="t2"></h2><p id="p2"></p></div>
+  <div class="tools"><span id="count"></span><button class="btn" id="ask" data-t="ask"></button><button class="btn" id="again" data-t="again" hidden></button><a class="btn main" id="more" href="../" data-t="all" hidden></a></div>
+</section>
+
+<dialog id="letter" aria-labelledby="lt">
+  <h2 id="lt" data-t="letterTo"></h2>
+  <p data-t="letter1"></p><p data-t="letter2"></p><p data-t="letter3"></p>
+  <button class="btn main" id="tie" data-t="tie"></button>
+</dialog>
+
+<script>
+{
+const own = {
+  en: {
+    title: "The thumb-sized kite",
+    h1: "The kite only flies when something's wrong",
+    intro: "It has lain flat on this page for years, which is good news. If you'd like to see it fly, you'll have to start some trouble.",
+    start: ["Page 20 of the journal", "Tap anything circled in pencil. The two clouds are only smudges, and smudges move: drag one, or tap it to blow it along."],
+    inside: "The garden at night", grab: "Grab the string",
+    altJournal: "Pencil drawing of a tiny blue silk kite with a long curling tail, between two small clouds. Handwritten notes read: spun from silk, flimsy and fine, so tiny, rises when danger is near.",
+    altRoom: "A garden at night. Move the kite with the mouse, a tap or the arrow keys, and press Enter to check a spot.",
+    silk: ["Spun from silk", "Real silk, from somebody with eight hands and no patience for shop thread."],
+    fine: ["Flimsy and fine", "It wouldn't survive a sneeze. But look how carefully the corners are tied. This isn't a toy."],
+    tiny: ["So tiny!", "Tiny to you, perhaps."],
+    rises: ["Rises when danger is near", "Not when it's windy. When there's danger. The clouds are keeping well apart, so the page is calm and the kite lies flat."],
+    tail: ["A loose end", "Something to hold on to, if the kite were ever going anywhere."],
+    flat: ["The kite", "You blow on it. Nothing. Wind isn't what it's waiting for."],
+    cloud: "Cloud",
+    blown: [["The cloud scoots along", "One cloud is only weather."], ["Closer", "The tail of the kite just twitched."], ["Closer still", "They've noticed each other. One of them grumbles."]],
+    storm: ["That did it", "Two clouds in one place is a storm. The kite tears itself off the paper, and the loose end is right there."],
+    arrive: ["A garden, at night", "The kite is as limp as a leaf. Move it around and watch it: the harder it pulls, the closer the danger. Tap when it's pulling hardest."],
+    arriveTouch: ["A garden, at night", "Swipe to look around, and tap to fly the kite somewhere. The harder it pulls, the closer the danger."],
+    marked: (n, all) => `Marked ${n} of ${all}`, left: "One danger left", ask: "Ask the spider",
+    calmSpot: ["The kite hangs limp", "Nothing to worry about here."],
+    lifts: ["The kite lifts its nose", "There's something about, but not quite here."],
+    pulls: ["The string is humming", "Very close now."],
+    already: ["Already marked", "There's a flag here. The small folk will go round."],
+    found: {
+      owl: ["Not a knot", "Two enormous eyes open in the bark. The owl looks at you, looks at the kite, and pretends to go back to sleep. You tie a silk flag on it, very gently."],
+      can: ["A drop, about to drop", "To you, a drop. To somebody thumb-sized, a bathtub falling off a roof. Marked."],
+      marble: ["A boulder", "One marble, on the very edge of a step, waiting for an excuse. Marked."],
+      puddle: ["The moon is lying on the path", "It isn't, though. It's a puddle, and quite deep if you're two inches tall. Marked."],
+      tail: ["A rope with a pulse", "The rope twitches. In the bush behind it, two green eyes open. Nobody keeps a cat's tail tidier than a cat. Marked."]
+    },
+    hint: {
+      owl: "“Trees have knots,” says the spider. “They don't usually have eyebrows.”",
+      can: "“Somebody left the watering can full,” says the spider. “Listen for the drip.”",
+      marble: "“Round things on high edges,” says the spider. “I never trust them.”",
+      puddle: "“There are two moons tonight,” says the spider. “Only one of them is any good.”",
+      tail: "“That's a very warm sort of rope,” says the spider."
+    },
+    spider: "The spider",
+    harmless: {
+      mushroom: ["Mushrooms", "The kite doesn't stir. As long as nobody eats one."],
+      snail: ["A snail", "Also out late. The kite isn't bothered, and neither is the snail."],
+      house: ["A house in an acorn", "There's a light on, and the kettle's going. Whoever lives here must be expecting company. Wait, is that page 21?"],
+      moon: ["The moon", "Too far away to be any trouble."],
+      trowel: ["A trowel", "Asleep on its side. Perfectly safe."]
+    },
+    five: ["All five are marked", "That's everything. The kite can come down now."],
+    notDown: ["The kite doesn't come down", "It's pulling harder than ever. There's one danger left in the garden, and it's bigger than the owl."],
+    you: ["It's you", "Small folk are waiting to cross, and there's a giant leaning over their path. Take your hand away and keep perfectly still."],
+    going: ["Here they come", "Shh. Don't move."],
+    froze: ["They saw you move", "Lanterns out. They've frozen where they stand. Keep still, and give them a moment."],
+    down: ["The kite comes down", "The last lantern goes in. And for the first time tonight, with you standing right there, the kite is perfectly calm."],
+    letterTo: "To whoever held still,",
+    letter1: "I spin these for small folk crossing big gardens. Everybody thinks it's called thumb-sized because it's the size of a thumb.",
+    letter2: "It's because it's the right size to tie to one. Wear it. If it ever lifts while you're out walking, stop, and let somebody by.",
+    letter3: "Yours, with all eight hands. The spider",
+    tie: "Tie it to your thumb",
+    end: ["One more thing", "The last one in line, the one in the pointed hat, has just popped out again. “Only for a minute,” they say. Behind them, the little door clicks shut."]
+  },
+  ko: {
+    title: "엄지만 한 연",
+    h1: "이 연은 무슨 일이 생겨야만 날아요",
+    intro: "몇 년째 종이 위에 납작 누워 있어요. 사실 좋은 소식이지요. 연이 나는 걸 보고 싶다면, 말썽을 좀 일으켜야 해요.",
+    start: ["일기장 20쪽", "연필로 동그라미 친 곳을 눌러 보세요. 구름 두 개는 그냥 문지른 자국이라 움직일 수 있어요. 끌어 보거나, 톡 눌러서 불어 보세요."],
+    inside: "밤의 정원", grab: "실 붙잡기",
+    altJournal: "작은 구름 두 개 사이에 떠 있는, 꼬리가 길게 말린 조그만 파란 비단 연의 연필 그림. ‘명주실로 짠 연’, ‘얇고 곱다’, ‘정말 작다!’, ‘위험이 다가오면 떠오른다’라는 메모가 있다.",
+    altRoom: "밤의 정원. 마우스나 탭, 화살표 키로 연을 움직이고, 엔터 키로 그 자리를 확인한다.",
+    silk: ["명주실로 짠 연", "진짜 명주실이에요. 손이 여덟 개고, 가게에서 파는 실은 못 참는 누군가가 자았어요."],
+    fine: ["얇고 곱다", "재채기 한 번이면 끝장이에요. 그런데 모서리를 얼마나 꼼꼼히 묶었는지 보세요. 이건 장난감이 아니에요."],
+    tiny: ["정말 작다!", "당신한테는 그렇겠지요."],
+    rises: ["위험이 다가오면 떠오른다", "바람이 불 때가 아니라, 위험할 때예요. 지금은 구름 둘이 멀찍이 떨어져 있어서 종이 위가 평온하고, 연도 납작 누워 있어요."],
+    tail: ["풀린 실 끝", "연이 어디론가 날아간다면, 붙잡기 딱 좋겠어요."],
+    flat: ["연", "후 불어 봐도 꿈쩍하지 않아요. 기다리는 건 바람이 아닌가 봐요."],
+    cloud: "구름",
+    blown: [["구름이 쪼르르 밀려가요", "구름 하나는 그냥 날씨일 뿐이에요."], ["더 가까이", "방금 연 꼬리가 움찔했어요."], ["조금만 더", "구름들이 서로를 알아봤어요. 하나가 투덜거리네요."]],
+    storm: ["일이 벌어졌어요", "구름 둘이 한곳에 모이면 폭풍이 돼요. 연이 종이에서 떨어져 나오고, 풀린 실 끝이 바로 눈앞에 있어요."],
+    arrive: ["밤의 정원", "연이 나뭇잎처럼 축 늘어져 있어요. 이리저리 움직이며 지켜보세요. 세게 당길수록 위험이 가까워요. 가장 세게 당길 때 눌러 보세요."],
+    arriveTouch: ["밤의 정원", "옆으로 밀어 둘러보고, 톡 눌러 연을 날려 보세요. 연이 세게 당길수록 위험이 가까워요."],
+    marked: (n, all) => `${all}개 중 ${n}개 표시`, left: "남은 위험 하나", ask: "거미에게 묻기",
+    calmSpot: ["연이 축 늘어져 있어요", "여기는 걱정할 게 없어요."],
+    lifts: ["연이 고개를 들어요", "근처에 뭔가 있어요. 하지만 바로 여기는 아니에요."],
+    pulls: ["실이 윙윙 울려요", "이제 아주 가까워요."],
+    already: ["이미 표시했어요", "여기에는 깃발이 있어요. 작은 이들이 알아서 돌아갈 거예요."],
+    found: {
+      owl: ["옹이가 아니었어요", "나무껍질에서 커다란 눈 두 개가 번쩍 떠져요. 부엉이는 당신을 보고, 연을 보고, 다시 자는 척해요. 아주 살살 비단 깃발을 달았어요."],
+      can: ["떨어지기 직전의 물방울", "당신에게는 물 한 방울. 엄지만 한 이에게는 지붕에서 떨어지는 욕조예요. 표시했어요."],
+      marble: ["커다란 바위", "구슬 하나가 계단 맨 끝에서 구를 핑계만 기다리고 있어요. 표시했어요."],
+      puddle: ["길 위에 달이 누워 있어요", "사실은 달이 아니라 물웅덩이예요. 키가 엄지만 하다면 꽤 깊지요. 표시했어요."],
+      tail: ["맥박이 뛰는 밧줄", "밧줄이 꿈틀해요. 뒤쪽 덤불에서 초록 눈 두 개가 떠져요. 꼬리를 이렇게 예쁘게 말아 두는 건 고양이뿐이지요. 표시했어요."]
+    },
+    hint: {
+      owl: "“나무에 옹이야 있지.” 거미가 말해요. “그런데 옹이에 눈썹은 보통 없거든.”",
+      can: "“누가 물뿌리개를 가득 채워 두고 갔어.” 거미가 말해요. “똑똑 소리를 잘 들어 봐.”",
+      marble: "“높은 데 올라앉은 동그란 것들.” 거미가 말해요. “난 절대 안 믿어.”",
+      puddle: "“오늘 밤엔 달이 두 개야.” 거미가 말해요. “그중 하나만 진짜지.”",
+      tail: "“참 따뜻한 밧줄이네.” 거미가 말해요."
+    },
+    spider: "거미",
+    harmless: {
+      mushroom: ["버섯", "연이 꿈쩍도 안 해요. 먹지만 않는다면요."],
+      snail: ["달팽이", "늦게까지 돌아다니네요. 연도 달팽이도 태평해요."],
+      house: ["도토리 속의 집", "불이 켜져 있고 주전자도 끓고 있어요. 손님을 기다리나 봐요. 잠깐, 여기 혹시 21쪽인가요?"],
+      moon: ["달", "말썽을 부리기에는 너무 멀리 있어요."],
+      trowel: ["모종삽", "옆으로 누워 자고 있어요. 아주 안전해요."]
+    },
+    five: ["다섯 개 모두 표시했어요", "이게 전부예요. 이제 연이 내려와도 되겠지요."],
+    notDown: ["연이 내려오지 않아요", "아까보다 더 세게 당겨요. 정원에 위험이 하나 남아 있어요. 부엉이보다도 커다란 위험이요."],
+    you: ["바로 당신이에요", "작은 이들이 길을 건너려고 기다리는데, 거인이 길을 내려다보고 있잖아요. 손을 떼고 꼼짝 말고 있어 주세요."],
+    going: ["이제 건너와요", "쉿. 움직이지 마세요."],
+    froze: ["움직이는 걸 들켰어요", "등불이 모두 꺼졌어요. 다들 그 자리에 얼어붙었네요. 가만히, 잠깐만 기다려 주세요."],
+    down: ["연이 내려와요", "마지막 등불까지 집으로 들어갔어요. 그리고 오늘 밤 처음으로, 당신이 바로 곁에 있는데도 연이 아주 평온해요."],
+    letterTo: "가만히 있어 준 분께",
+    letter1: "저는 커다란 정원을 건너는 작은 이들을 위해 이 연을 만들어요. 다들 크기가 엄지만 해서 ‘엄지만 한 연’이라고 부르는 줄 알지요.",
+    letter2: "사실은 엄지에 묶기 딱 좋은 크기라서예요. 묶고 다니세요. 길을 걷다 연이 떠오르면, 잠깐 멈춰서 누군가 지나가게 해 주세요.",
+    letter3: "여덟 손을 모아, 거미 드림",
+    tie: "엄지에 묶기",
+    end: ["한 가지 더", "줄 맨 끝에 있던 뾰족한 모자가 방금 다시 밖으로 나왔어요. “딱 1분이면 돼.” 그 뒤에서 작은 문이 딸깍 닫혀요."]
+  }
+};
+
+// Outside: push the clouds together
+place($("kite"), [284, 328, 404, 982], 1024, 1536);
+for (const [id, box] of Object.entries({ flat: [350, 340, 320, 430], silk: [168, 374, 174, 200], fine: [712, 570, 184, 184], tiny: [180, 818, 226, 118], rises: [602, 1022, 234, 294], tail: [284, 1090, 214, 214] })) onPage(box, () => t()[id][0], () => say(1, () => t()[id]));
+const at = [[256, 758], [744, 894]], size = [[200, 92], [232, 100]], apart = () => Math.hypot(at[0][0] - at[1][0], at[0][1] - at[1][1]), far = apart(), TOUCH = 175;
+let stormy = false, told = -1;
+const clouds = at.map((_, i) => {
+  const b = document.createElement("button"); b.className = "cloud"; b.innerHTML = `<img src="../images/cloud-${i + 1}.webp" alt="">`;
+  labels.push([b, () => t().cloud]); $("journal").append(b);
+  let from = null, moved = false;
+  b.onpointerdown = e => { from = [e.clientX, e.clientY, ...at[i]]; moved = false; b.setPointerCapture(e.pointerId); };
+  b.onpointermove = e => {
+    if (!from || stormy) return;
+    const k = 1024 / $("journal").clientWidth, dx = (e.clientX - from[0]) * k, dy = (e.clientY - from[1]) * k;
+    if (Math.hypot(dx, dy) > 12) { moved = true; b.classList.add("drag"); }
+    if (moved) { at[i] = [Math.max(150, Math.min(870, from[2] + dx)), Math.max(160, Math.min(1380, from[3] + dy))]; settle(); }
+  };
+  b.onpointerup = b.onpointercancel = () => { from = null; b.classList.remove("drag"); };
+  b.onclick = () => {
+    if (moved) { moved = false; return; }
+    if (stormy) return;
+    const o = at[1 - i], d = apart(), step = Math.min(95, d - 100); gust();
+    at[i] = [at[i][0] + (o[0] - at[i][0]) / d * step, at[i][1] + (o[1] - at[i][1]) / d * step]; settle();
+  };
+  return b;
+});
+const settle = () => {
+  clouds.forEach((b, i) => place(b, [at[i][0] - size[i][0] / 2, at[i][1] - size[i][1] / 2, ...size[i]], 1024, 1536));
+  const near = Math.max(0, Math.min(1, 1 - (apart() - TOUCH) / (far - TOUCH))), step = near > .62 ? 2 : near > .32 ? 1 : near > .04 ? 0 : -1;
+  $("journal").style.setProperty("--near", near); $("journal").classList.toggle("tug", near > .3);
+  if (step > told) { told = step; say(1, () => t().blown[step]); }
+  if (apart() <= TOUCH) storm();
+};
+const storm = async () => {
+  if (stormy) return;
+  stormy = true; art(); thunder();
+  document.body.classList.add("storm"); say(1, () => t().storm);
+  await wait(900); gust(1.6); $("act").hidden = false; $("act").focus({ preventScroll: true });
+};
+$("act").onclick = async () => {
+  $("act").disabled = true; gust(1.8);
+  $("journal").style.setProperty("--through", "translateY(115vh) rotate(9deg) scale(.8)");
+  document.body.classList.add("going"); $("outside").classList.add("enter");
+  await wait(1150);
+  showInside($("garden"), begin);
+};
+const art = () => { if (!$("garden").src) $("garden").src = "../images/garden.webp"; };
+
+// Inside: the kite is the detector. Dangers are ellipses: centre x, centre y, half width, half height
+const dangers = { owl: [128, 346, 66, 80], can: [642, 520, 62, 62], marble: [532, 680, 50, 48], puddle: [692, 890, 140, 50], tail: [1306, 800, 104, 52] };
+const flagAt = { owl: [176, 300], can: [700, 500], marble: [500, 668], puddle: [800, 868], tail: [1236, 772] };
+const harmless = { mushroom: [486, 774, 60, 46], snail: [964, 806, 78, 58], house: [140, 812, 64, 78], moon: [640, 150, 62, 62], trowel: [1440, 898, 76, 32] };
+const web = [1012, 520, 84, 74], all = Object.keys(dangers).length, marked = new Set();
+const off = ([cx, cy, rx, ry], x, y) => Math.hypot((x - cx) / rx, (y - cy) / ry);
+const pullAt = (x, y) => Math.max(0, ...Object.entries(dangers).filter(([id]) => !marked.has(id)).map(([, d]) => { const o = off(d, x, y); return o <= 1 ? 1 : 1 - (Math.hypot(x - d[0], y - d[1]) * (1 - 1 / o)) / 230; }));
+let phase = "wait", hx = 760, hy = 760, tx = 760, ty = 760, level = 0, swing = 0, crossed = 0, crossing = false, last = 0, moved = 0;
+const count = () => { $("count").textContent = phase === "done" ? t().solved : phase === "search" || phase === "wait" ? t().marked(marked.size, all) : t().left; };
+
+const flag = ([x, y]) => { $("flags").insertAdjacentHTML("beforeend", `<path d="M${x} ${y}v-46" stroke="#2a2118" stroke-width="5"/><path d="M${x} ${y - 46}q16 -8 38 4q-14 6 -14 12q-12 -2 -24 6z" fill="#a9b8e6" stroke="#2a2118" stroke-width="3"/>`); };
+const probe = async (x, y) => {
+  if (phase !== "search") return;
+  const hit = Object.keys(dangers).find(id => off(dangers[id], x, y) <= 1.05);
+  if (hit && marked.has(hit)) return say(2, () => t().already);
+  if (hit) {
+    marked.add(hit); count(); chime(); flag(flagAt[hit]);
+    if (hit === "owl") $("owl").removeAttribute("hidden");
+    if (hit === "tail") $("cat").removeAttribute("hidden");
+    say(2, () => t().found[hit]);
+    if (marked.size === all) twist();
+    return;
+  }
+  if (off(web, x, y) <= 1) return ask();
+  const h = Object.keys(harmless).find(id => off(harmless[id], x, y) <= 1);
+  if (h) return say(2, () => t().harmless[h]);
+  const p = pullAt(x, y);
+  say(2, () => p > .62 ? t().pulls : p > .22 ? t().lifts : t().calmSpot);
+};
+const ask = () => { const id = Object.keys(dangers).find(k => !marked.has(k)); if (id && phase === "search") say(2, () => [t().spider, t().hint[id]]); };
+$("ask").onclick = ask;
+
+const spotOf = e => { const b = $("room").getBoundingClientRect(); return [(e.clientX - b.left) / b.width * 1500, (e.clientY - b.top) / b.height * 1000]; };
+$("room").addEventListener("pointermove", e => { if (e.pointerType !== "touch" && phase !== "cross" && phase !== "done") [tx, ty] = spotOf(e); });
+$("room").addEventListener("click", e => { if (phase === "search") { [tx, ty] = spotOf(e); probe(tx, ty); } });
+$("room").addEventListener("keydown", e => {
+  const d = { ArrowLeft: [-36, 0], ArrowRight: [36, 0], ArrowUp: [0, -36], ArrowDown: [0, 36] }[e.key];
+  if (phase !== "search") return;
+  if (d) { e.preventDefault(); tx = Math.max(20, Math.min(1480, tx + d[0])); ty = Math.max(60, Math.min(980, ty + d[1])); centre(tx / 1500); }
+  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); probe(tx, ty); }
+});
+
+// The twist: the last danger is the visitor
+const twist = async () => {
+  phase = "twist"; await beat(5200); if (phase !== "twist") return;
+  say(2, () => t().five); await beat(3600);
+  count(); say(2, () => t().notDown); gust(1.6); await beat(5200);
+  $("ask").hidden = true; $("room").classList.add("still"); phase = "cross"; moved = performance.now();
+  say(2, () => t().you);
+};
+let mx = 0, my = 0;
+const stir = () => { if (phase !== "cross") return; moved = performance.now(); if (crossing) { crossing = false; $("inside").classList.add("hush"); play(s => { puff(s, .08, .5, 2400, 2); tone(s, .12, .2, 900, 500); }); say(2, () => t().froze); } };
+addEventListener("pointermove", e => { if (Math.hypot(e.clientX - mx, e.clientY - my) > 4) { mx = e.clientX; my = e.clientY; stir(); } });
+for (const k of ["pointerdown", "touchmove", "wheel", "keydown"]) addEventListener(k, stir, { passive: true });
+
+// Seven travellers. The last one wears a pointed hat
+const way = [[1540, 902], [1330, 880], [1120, 896], [900, 880], [800, 846], [560, 840], [400, 858], [250, 868], [150, 874]], GAP = 78, FOLK = 7;
+const legs = way.slice(1).map((p, i) => Math.hypot(p[0] - way[i][0], p[1] - way[i][1])), total = legs.reduce((a, b) => a + b);
+const along = s => { let i = 0; while (i < legs.length - 1 && s > legs[i]) s -= legs[i++]; const u = Math.min(1, s / legs[i]); return [way[i][0] + (way[i + 1][0] - way[i][0]) * u, way[i][1] + (way[i + 1][1] - way[i][1]) * u]; };
+const cloaks = ["#a5502c", "#6f7a45", "#8a7aa6", "#c9a24e", "#5f8390", "#9c5a6a"], K = "#241c14";
+const lantern = `<g class="glow"><circle cx="-25" cy="-24" r="30" fill="#f6cf73" opacity=".28"/><circle cx="-25" cy="-24" r="15" fill="#f6cf73" opacity=".4"/></g><path d="M-8 -28L-25 -34" stroke="${K}" stroke-width="3"/><path d="M-31 -31h12l3 14h-18z" fill="#6b4a26" stroke="${K}" stroke-width="2.4"/><path class="glow" d="M-29 -28h8l2 9h-12z" fill="#ffe9a3"/>`;
+const hooded = c => `<path d="M-15 0C-17 -26 -12 -40 0 -44C13 -40 19 -26 18 0Z" fill="${c}" stroke="${K}" stroke-width="3"/><circle cx="-3" cy="-46" r="12" fill="#e3cf9d" stroke="${K}" stroke-width="3"/><path d="M-8 -57C2 -70 20 -58 14 -36C6 -40 4 -52 -8 -57Z" fill="${c}" stroke="${K}" stroke-width="3"/><circle cx="-8" cy="-46" r="2" fill="${K}"/>${lantern}`;
+const hatted = `<path d="M-6 0v-14M7 0v-14" stroke="${K}" stroke-width="3.4"/><path d="M-15 -12L-9 -38H10L16 -12Q0 -8 -15 -12Z" fill="#8d9159" stroke="${K}" stroke-width="3"/><circle cy="-42" r="13" fill="#e3cf9d" stroke="${K}" stroke-width="3"/><path d="M-12 -45L-23 -40L-12 -37Z" fill="#c98c3c" stroke="${K}" stroke-width="2.4"/><circle cx="-5" cy="-43" r="2.2" fill="${K}"/><path d="M-22 -49Q0 -57 21 -50Q0 -45 -22 -49Z" fill="#5f6a3c" stroke="${K}" stroke-width="3"/><path d="M-13 -52C-9 -72 -4 -80 6 -90C12 -76 15 -62 14 -52Q0 -56 -13 -52Z" fill="#6f7a45" stroke="${K}" stroke-width="3"/>${lantern}`;
+$("folk").innerHTML = Array.from({ length: FOLK }, (_, i) => `<g opacity="0">${i === FOLK - 1 ? hatted : hooded(cloaks[i])}</g>`).join("");
+const folk = [...$("folk").children];
+
+const arrived = async () => {
+  phase = "done"; count(); setMood("home"); chime(); finish("kite"); say(2, () => t().down);
+  await beat(5600); $("letter").showModal();
+};
+$("tie").onclick = () => $("letter").close();
+$("letter").addEventListener("close", () => { thud(); say(2, () => t().end); $("again").hidden = $("more").hidden = false; });
+$("again").onclick = () => location.reload();
+
+const tick = now => {
+  const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
+  if (phase === "cross") {
+    if (!crossing && now - moved > 1600) { crossing = true; $("inside").classList.remove("hush"); say(2, () => t().going); }
+    if (crossing) {
+      crossed += dt * 150;
+      const p = $("pan"), lead = along(Math.max(0, Math.min(total, crossed - 120)))[0] / 1500 * $("room").clientWidth - p.clientWidth / 2;
+      p.scrollLeft += (lead - p.scrollLeft) * .06;
+    }
+    folk.forEach((g, i) => {
+      const s = crossed - i * GAP, on = s > 0 && s < total, [x, y] = along(Math.max(0, s));
+      g.setAttribute("opacity", on ? 1 : 0);
+      g.setAttribute("transform", `translate(${x} ${y - (crossing ? Math.abs(Math.sin(s / 11)) * 5 : 0)}) scale(1.05 ${crossing ? 1.05 : .86})`);
+    });
+    if (crossed > total + FOLK * GAP) arrived();
+  }
+  hx += (tx - hx) * .22; hy += (ty - hy) * .22;
+  const want = phase === "search" ? pullAt(hx, hy) : phase === "twist" ? (marked.size === all ? 1 : 0) : phase === "cross" ? 1 - Math.min(1, crossed / (total + FOLK * GAP)) * .8 : 0;
+  level += (want - level) * .07; swing += dt * (2 + level * 11);
+  const drift = Math.sin(swing) * (4 + level * 10), kx = hx + 20 + drift + (1 - level) * 26, ky = Math.max(64, hy - 26 - level * 170), turn = (1 - level) ** 2 * 74 + Math.sin(swing * 1.3) * (2 + level * 7);
+  $("flyer").setAttribute("transform", `translate(${kx} ${ky}) rotate(${turn})`);
+  const sag = (1 - level) * 40;
+  $("string").setAttribute("d", `M${hx} ${hy}Q${(hx + kx) / 2 + drift * .4} ${(hy + ky) / 2 + sag} ${kx} ${ky}`);
+  $("knot").setAttribute("cx", hx); $("knot").setAttribute("cy", hy);
+  requestAnimationFrame(tick);
+};
+const begin = () => {
+  phase = "search"; count();
+  const mouse = matchMedia("(hover: hover)").matches;
+  say(2, () => mouse ? t().arrive : t().arriveTouch);
+  centre(.5); setMood("inside"); requestAnimationFrame(tick); $("room").focus({ preventScroll: true });
+};
+onSpeak.push(count);
+start({ words: own, moods: { outside: ["frightening", .07], inside: ["frightening", .26], home: ["dreaming", .4] }, scraps: [["scrap-kite", 345, 326, 335, 500]] });
+settle(); say(1, () => t().start);
+whenQuiet(art);
+}
+</script>
+</body>
+</html>

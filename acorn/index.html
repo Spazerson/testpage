@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The acorn house</title>
+<meta name="description" content="A tiny house in an old journal. The door won't budge, and somebody is waiting outside. Find the way in.">
+<meta name="theme-color" content="#262c17">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Patrick+Hand&display=swap">
+<link rel="stylesheet" href="../shared.css">
+<style>
+.doorway { position: absolute; left: 44.73%; top: 43.49%; width: 15.04%; height: 14.58%; padding: 0; border: 0; background: none; perspective: 700px; }
+.hole, .leaf { position: absolute; inset: 0; border-radius: 50% 50% 0 0 / 34% 34% 0 0; }
+.hole { overflow: hidden; visibility: hidden; background: #2a1406; }
+.hole i { position: absolute; inset: 0; background: url(../images/room-shut.webp) 68.1% 65.3% / 441.18% 202.22%; transform: scale(1.45); transform-origin: 62% 82%; }
+.hole::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(circle at 66% 80%, #ffb14a59, #7a35103d 45%, #1a0c04a8 96%); box-shadow: inset -.22em 0 .1em #2a1507e6, inset .1em .16em .2em #1a0c04; }
+.spill { position: absolute; left: -22%; top: 97%; width: 150%; height: 34%; border-radius: 50%; background: radial-gradient(closest-side, #ffc76a9e, transparent); opacity: 0; }
+.leaf { background: url(../images/journal.webp) 52.64% 50.91% / 664.94% 685.71%; transform-origin: 0 50%; }
+.doorway:hover .leaf { filter: brightness(1.08); }
+.knock .leaf { animation: knock .16s; }
+@keyframes knock { 40% { transform: translate(1.5%, 1%) rotate(.5deg); } }
+.open .hole { visibility: visible; }
+.open .hole i { transform: none; transition: transform 1.9s cubic-bezier(.2, .6, .3, 1); }
+.open .spill { opacity: 1; transition: opacity 1s .3s; }
+.open .leaf { transform: rotateY(-108deg); transition: transform 1.3s cubic-bezier(.5, 0, .3, 1); }
+html:lang(ko) .leaf { background-image: url(../images/journal-ko.webp); }
+html:lang(ko) .hole i { background-image: url(../images/room-ko-shut.webp); }
+@keyframes dusk { 0%, 35% { opacity: 0; } }
+.dark { position: absolute; left: 0; top: 0; width: 200%; height: 200%; pointer-events: none; will-change: transform; transition: opacity 1.4s; animation: dusk 2.6s;
+  background: radial-gradient(circle closest-side, #ffcf7a26 0, #ffb84a14 13%, #1a100870 23%, #150f09d9 35%, #150f09f2 50%); }
+.lit .dark { opacity: 0; }
+.fire { position: absolute; left: 56%; top: 52%; width: 26%; height: 39%; pointer-events: none; background: radial-gradient(closest-side, #ff9a3a5c, #ff8a2a24 50%, transparent); animation: flicker 2.6s infinite; }
+@keyframes flicker { 0%, 100% { opacity: .85; } 22% { opacity: .6; } 37% { opacity: 1; } 58% { opacity: .7; } 76% { opacity: .95; } }
+</style>
+<script src="../shared.js"></script>
+</head>
+<body>
+
+<main id="outside">
+  <div class="intro">
+    <h1 data-t="h1"></h1>
+    <p data-t="intro"></p>
+    <div class="say" role="status"><h2 id="t1"></h2><p id="p1"></p></div>
+    <div class="row"><button class="btn" id="skip" data-t="skip" hidden></button></div>
+  </div>
+  <div class="journal" id="journal">
+    <img id="page" width="1024" height="1536" data-en="../images/journal.webp" data-ko="../images/journal-ko.webp" data-alt="altJournal" alt="">
+    <button class="doorway" id="door" data-label="door"><span class="spill"></span><span class="hole"><i></i></span><span class="leaf"></span></button>
+  </div>
+  <p class="credit" data-t="credit"></p>
+</main>
+
+<section id="inside" hidden data-label="inside">
+  <div class="pan" id="pan"><div class="room" id="room">
+    <img id="shut" data-alt="altRoom" alt="">
+    <img id="opened" class="off" alt=""><img id="home" class="off" alt="">
+    <div class="dark" id="dark"></div><div class="fire"></div>
+  </div></div>
+  <div class="card" role="status"><h2 id="t2"></h2><p id="p2"></p></div>
+  <div class="tools"><span id="count"></span><button class="btn" id="light" aria-pressed="false"></button><button class="btn" id="again" data-t="again" hidden></button><a class="btn main" id="more" href="../" data-t="all" hidden></a></div>
+</section>
+
+<dialog id="letter" aria-labelledby="lt">
+  <h2 id="lt" data-t="letterTo"></h2>
+  <p data-t="letter1"></p><p data-t="letter2"></p><p data-t="letter3"></p><p data-t="letter4"></p>
+  <button class="btn main" id="letin" data-t="letin"></button>
+</dialog>
+
+<script>
+{
+// Every word on the page, in both languages
+const own = {
+  en: {
+    title: "The acorn house",
+    h1: "Nobody has seen inside the acorn house",
+    intro: "The door is shut tight, and somebody small is waiting beside it. Look closely at the drawing, then knock.",
+    start: ["Page 21 of the journal", "Tap anything circled in pencil. The door is listening, but not to just any knock."],
+    skip: "Slip in through the keyhole", door: "Knock on the door", inside: "Inside the acorn house",
+    altJournal: "Pencil drawing of an acorn with a small arched door. Handwritten notes read: perfect for tiny adventurers, tiny hinges, door won't budge. A little figure in a pointed hat stands below.",
+    altRoom: "A cutaway room inside the acorn, with an armchair, a round window, a portrait, a clock and a lit fire.",
+    stem: ["The stem", "One crooked stem, still attached. Some visitors swear it's a chimney. Either way, there is exactly one."],
+    hinges: ["Tiny hinges", "Two of them, oiled not long ago. The door isn't stuck. It's being careful."],
+    note: ["Perfect for tiny adventurers", "Whoever wrote this had clearly never tried the door."],
+    hat: ["The one in the hat", "“Pushing doesn't work. I've pushed. It wants the right number of knocks: one for each hinge, and one for the stem. I would do it myself, but I've lost count.”"],
+    flower: ["A listening flower", "It leans a little toward the door. Put your ear to the page and you can hear a kettle."],
+    knock: k => ["Knock" + ", knock".repeat(Math.min(k, 6) - 1), "The house is counting."],
+    click: ["Click", "The latch lifts all by itself."],
+    wrong: (k, first) => ["The door won't budge", `That was ${k} ${k === 1 ? "knock" : "knocks"}. ` + (first ? "Something inside shuffles, then goes quiet. The one in the hat might know the number." : "Count the hinges, then count the stem, and knock that many times without stopping.")],
+    arrive: mouse => ["It's bigger on the inside", "It's dark, but the fire is lit. " + (mouse ? "Move your lamp around the room and choose anything that glints." : "Swipe to look around the room, and tap anything that glints.")],
+    jars: ["Three labelled jars", "Rain. Echo. Noon. The echo jar has a note tied to it: “My own knock, in case I forget it.” The lid is still sealed."],
+    window: ["The wrong view", "It was daytime on the page outside. In here it's night, and the oak this acorn fell from is still standing."],
+    portrait: ["A familiar hat", "A pointed hat, a round eye, a small beak. You have seen this face before, and not long ago."],
+    clock: ["Thirteen o'clock", "This clock has thirteen hours. It has stopped just short of the thirteenth, which is marked in red, as if it's waiting for someone."],
+    kettle: ["The kettle is still warm", "There's a lit fire, a kettle on the boil and one cup of tea already poured. Whoever lives here meant to be gone for a minute."],
+    pegs: ["Two pegs, one hat missing", "One peg holds a scarf. The other is worn smooth by a hat that isn't here."],
+    creak: " Something just creaked under the rug.",
+    rug: "The rug", chest: "The letter",
+    hollow: n => ["A hollow sound", `The floor is hollow under this rug, but it won't lift yet. The house wants you to look around first. ${n} ${n === 1 ? "thing" : "things"} to go.`],
+    down: ["A way down", "The rug rolls itself up. Below the trapdoor there's a ladder, a wooden chest, and a letter addressed to you."],
+    letterTo: "To whoever got in,",
+    letter1: "This is my house. I stepped out for one minute, the door shut behind me, and I have completely forgotten my own knock.",
+    letter2: "I kept a spare in a jar, in case this happened. The jar is indoors. I see now that this was a poor plan.",
+    letter3: "I am the one outside in the pointed hat. Would you please let me in?",
+    letter4: "P.S. The tea is for you.",
+    letin: "Open the door for them",
+    opening: ["You open the door", "Two hinges, one stem. Somebody hurries in out of the pencil lines."],
+    end: ["Home at last", "They stand by the fire for a while, warming their feet. Then they hand you the tea. The clock ticks once, and it's thirteen."],
+    found: (n, all) => `Found ${n} of ${all}`, light: on => on ? "Blow them out" : "Light the lanterns"
+  },
+  ko: {
+    title: "도토리 집",
+    h1: "도토리 집 안을 본 사람은 아무도 없어요",
+    intro: "문은 꼭 닫혀 있고, 그 옆에서 조그만 누군가가 기다리고 있어요. 그림을 잘 살펴본 다음 문을 두드려 보세요.",
+    start: ["일기장 21쪽", "연필로 동그라미 친 곳을 눌러 보세요. 문은 귀를 기울이고 있지만, 아무 노크에나 열리지는 않아요."],
+    skip: "열쇠 구멍으로 슬쩍 들어가기", door: "문 두드리기", inside: "도토리 집 안",
+    altJournal: "작은 아치문이 달린 도토리를 그린 연필 그림. ‘꼬마 모험가에게 딱’, ‘작은 경첩’, ‘문이 꿈쩍도 안 함’이라는 메모가 있고, 아래에 뾰족한 모자를 쓴 조그만 친구가 서 있다.",
+    altRoom: "도토리 속 방의 단면 그림. 안락의자, 둥근 창문, 초상화, 시계, 불 켜진 벽난로가 있다.",
+    stem: ["꼭지", "구부러진 꼭지가 아직 붙어 있어요. 굴뚝이라고 우기는 손님도 있지요. 어느 쪽이든 딱 하나뿐이에요."],
+    hinges: ["작은 경첩", "모두 두 개, 얼마 전에 기름칠도 했네요. 문이 뻑뻑한 게 아니에요. 조심하는 거예요."],
+    note: ["꼬마 모험가에게 딱!", "이 메모를 쓴 사람은 문을 열어 본 적이 없는 게 분명해요."],
+    hat: ["모자 쓴 친구", "“밀어도 소용없어. 내가 밀어 봤거든. 노크 횟수가 맞아야 해. 경첩마다 한 번씩, 그리고 꼭지 몫으로 한 번. 내가 하면 좋겠지만, 몇 번인지 까먹었어.”"],
+    flower: ["귀 기울이는 꽃", "문 쪽으로 살짝 기울어 있어요. 종이에 귀를 대면 주전자 끓는 소리가 들려요."],
+    knock: k => ["똑" + ", 똑".repeat(Math.min(k, 6) - 1), "집이 횟수를 세고 있어요."],
+    click: ["딸깍", "걸쇠가 저절로 올라가요."],
+    wrong: (k, first) => ["문이 꿈쩍도 안 해요", `${k}번 두드렸네요. ` + (first ? "안에서 뭔가 부스럭거리더니 조용해졌어요. 모자 쓴 친구가 횟수를 알지도 몰라요." : "경첩 수와 꼭지 수를 더한 만큼, 쉬지 말고 두드려 보세요.")],
+    arrive: mouse => ["안이 더 넓어요", "어둡지만 벽난로에 불이 켜져 있어요. " + (mouse ? "등불을 움직여 방을 비추고, 반짝이는 것을 눌러 보세요." : "옆으로 밀어 방을 둘러보고, 반짝이는 것을 눌러 보세요.")],
+    jars: ["이름표가 붙은 병 세 개", "비, 메아리, 정오. 메아리 병에는 쪽지가 달려 있어요. “까먹을 때를 대비한 우리 집 노크 소리.” 뚜껑은 아직 봉해져 있어요."],
+    window: ["이상한 창밖 풍경", "바깥 종이 위는 낮이었는데, 여기는 밤이에요. 이 도토리가 떨어진 참나무도 아직 그대로 서 있어요."],
+    portrait: ["낯익은 모자", "뾰족한 모자, 동그란 눈, 작은 부리. 이 얼굴, 분명 본 적이 있어요. 그것도 바로 조금 전에요."],
+    clock: ["열세 시", "이 시계에는 열세 시가 있어요. 빨갛게 표시된 13 바로 앞에서 멈춰 있네요. 누군가를 기다리는 것처럼요."],
+    kettle: ["아직 따뜻한 주전자", "불은 타오르고, 주전자는 끓고, 차도 한 잔 따라져 있어요. 여기 사는 이는 잠깐만 나갔다 올 생각이었나 봐요."],
+    pegs: ["고리는 둘, 모자는 없음", "한쪽 고리에는 목도리가 걸려 있어요. 다른 쪽은 지금은 없는 모자 때문에 반들반들 닳았고요."],
+    creak: " 방금 양탄자 밑에서 삐걱 소리가 났어요.",
+    rug: "양탄자", chest: "편지",
+    hollow: n => ["텅 빈 소리", `양탄자 밑이 비어 있는데, 아직은 들리지 않아요. 집이 먼저 방을 둘러보라고 하네요. ${n}개 남았어요.`],
+    down: ["아래로 가는 길", "양탄자가 저절로 말려요. 바닥 문 아래에 사다리와 나무 상자, 그리고 당신에게 온 편지가 있어요."],
+    letterTo: "안으로 들어온 분께",
+    letter1: "여기는 우리 집이에요. 딱 1분만 나갔다 오려고 했는데 문이 닫혀 버렸고, 우리 집 노크를 까맣게 잊어버렸어요.",
+    letter2: "이럴 때를 대비해 노크 소리를 병에 하나 담아 뒀어요. 그런데 그 병이 집 안에 있네요. 지금 생각하니 별로 좋은 계획은 아니었어요.",
+    letter3: "밖에 있는 뾰족한 모자가 바로 저예요. 문 좀 열어 주시겠어요?",
+    letter4: "추신: 차는 당신 거예요.",
+    letin: "문 열어 주기",
+    opening: ["문을 열었어요", "경첩 둘, 꼭지 하나. 누군가 연필 선 사이에서 후다닥 뛰어 들어와요."],
+    end: ["드디어 집이에요", "모자 쓴 친구가 벽난로 앞에서 한참 발을 녹여요. 그러고는 당신에게 차를 건네요. 시계가 한 번 똑딱하더니, 이제 열세 시예요."],
+    found: (n, all) => `${all}개 중 ${n}개 발견`, light: on => on ? "등불 끄기" : "등불 켜기"
+  }
+};
+
+// The fire crackles while you're inside
+const crackle = () => {
+  if (!document.hidden && !$("inside").hidden) play(s => { for (let i = 0; i < 5; i++) puff(s + Math.random() * .9, .015 + Math.random() * .03, .25 + Math.random() * .6, 1200 + Math.random() * 2600, 2); });
+  setTimeout(crackle, 900);
+};
+
+// Outside
+const clues = { stem: [428, 268, 140, 134], hinges: [128, 890, 184, 208], note: [728, 380, 264, 252], hat: [136, 1124, 210, 236], flower: [742, 1066, 148, 200] };
+for (const [id, box] of Object.entries(clues)) onPage(box, () => t()[id][0], () => say(1, () => t()[id]));
+
+const picture = f => `../images/${f.replace("-", root.lang === "ko" ? "-ko-" : "-")}.webp`;
+const rooms = { shut: "room-shut", opened: "room-open", home: "room-home" };
+const art = () => { for (const id in rooms) if (!$(id).src) $(id).src = picture(rooms[id]); };
+let knocks = 0, tries = 0, timer, busy = false;
+const enter = async () => {
+  if (busy) return;
+  busy = true; clearTimeout(timer); art(); creak();
+  say(1, () => t().click);
+  $("outside").classList.add("open");
+  await wait(1900);
+  flyInto($("door"), $("shut"), begin);
+};
+$("door").onclick = () => {
+  if (busy) return;
+  art(); thud(); knocks++;
+  $("door").classList.remove("knock"); void $("door").offsetWidth; $("door").classList.add("knock");
+  const n = knocks;
+  say(1, () => t().knock(n));
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    knocks = 0;
+    if (n === 3) return enter();
+    const first = ++tries < 2;
+    say(1, () => t().wrong(n, first));
+    if (tries >= 3) $("skip").hidden = false;
+  }, 1300);
+};
+$("skip").onclick = enter;
+
+// Inside. Positions are pixels in the 1500 x 1000 room
+const finds = { jars: [232, 520, 176, 126], window: [412, 382, 176, 176], portrait: [644, 386, 124, 172], clock: [806, 364, 134, 200], kettle: [980, 616, 112, 158], pegs: [1172, 460, 122, 182] };
+const need = Object.keys(finds).length, seen = new Set(), spots = {};
+let trap = false, done = false;
+const count = () => { $("count").textContent = done ? t().solved : t().found(seen.size, need + 1); };
+const spot = (id, name, box, fn) => {
+  spots[id] = inRoom(box, name, fn);
+  spots[id].onfocus = () => aim((box[0] + box[2] / 2) / 1500, (box[1] + box[3] / 2) / 1000);
+};
+
+// The lamp follows the pointer, the focused object, or the middle of the view on a phone
+let lx = .5, ly = .6, tx = .5, ty = .6, running = false;
+const aim = (x, y) => { tx = x; ty = y; if (!running) { running = true; requestAnimationFrame(move); } };
+const move = () => {
+  const k = calm.matches ? 1 : .16;
+  lx += (tx - lx) * k; ly += (ty - ly) * k;
+  const r = $("room");
+  $("dark").style.transform = `translate(${(lx - 1) * r.clientWidth}px,${(ly - 1) * r.clientHeight}px)`;
+  if (Math.abs(tx - lx) + Math.abs(ty - ly) > .0008) requestAnimationFrame(move); else running = false;
+};
+const follow = e => { const b = $("room").getBoundingClientRect(); aim((e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height); };
+$("room").addEventListener("pointermove", e => { if (e.pointerType !== "touch") follow(e); });
+$("room").addEventListener("click", e => { if (e.detail) follow(e); });
+$("pan").addEventListener("scroll", () => { const p = $("pan"); aim((p.scrollLeft + p.clientWidth / 2) / $("room").clientWidth, .6); }, { passive: true });
+new ResizeObserver(() => aim(tx, ty)).observe($("room"));
+const lit = () => $("inside").classList.contains("lit");
+const lamps = on => { $("inside").classList.toggle("lit", on); lamp(); };
+const lamp = () => { $("light").textContent = t().light(lit()); $("light").setAttribute("aria-pressed", lit()); };
+$("light").onclick = () => lamps(!lit());
+
+for (const [id, box] of Object.entries(finds)) spot(id, () => t()[id][0], box, () => {
+  if (!seen.has(id)) { seen.add(id); chime(); }
+  spots[id].classList.add("seen"); count();
+  const last = seen.size === need && !trap;
+  say(2, () => [t()[id][0], t()[id][1] + (last ? t().creak : "")]);
+});
+spot("rug", () => t().rug, [524, 762, 268, 74], () => {
+  const left = need - seen.size;
+  if (left) return say(2, () => t().hollow(left));
+  trap = true; creak();
+  $("opened").classList.remove("off"); spots.rug.hidden = true; spots.chest.hidden = false; spots.chest.focus({ preventScroll: true });
+  say(2, () => t().down);
+});
+spot("chest", () => t().chest, [700, 846, 112, 86], () => { seen.add("letter"); spots.chest.classList.add("seen"); chime(); count(); $("letter").showModal(); });
+spots.chest.hidden = true;
+
+$("letin").onclick = async () => {
+  $("letter").close(); done = true;
+  for (const b of Object.values(spots)) b.hidden = true;
+  say(2, () => t().opening);
+  thud(0); thud(.28); thud(.56);
+  await wait(1200);
+  setMood("home"); $("home").classList.remove("off"); lamps(true); chime(); count(); finish("acorn");
+  $("light").hidden = true; $("again").hidden = $("more").hidden = false;
+  centre(.64, true);
+  await wait(1500);
+  say(2, () => t().end);
+};
+$("again").onclick = () => location.reload();
+
+const begin = () => {
+  count();
+  const mouse = matchMedia("(hover: hover)").matches;
+  say(2, () => t().arrive(mouse));
+  centre(.5); aim(.5, .6);
+  setMood("inside"); crackle();
+};
+
+onSpeak.push(count, lamp, () => { for (const id in rooms) if ($(id).src) $(id).src = picture(rooms[id]); });
+start({ words: own, moods: { outside: ["child-falling-asleep", .1], inside: ["child-falling-asleep", .34], home: ["at-the-fireside", .4] }, scraps: [["journal", 300, 262, 435, 678]] });
+say(1, () => t().start);
+whenQuiet(art);
+}
+</script>
+</body>
+</html>
